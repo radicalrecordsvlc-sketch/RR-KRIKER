@@ -27,6 +27,8 @@ void StingProcessor::midi(const juce::MidiMessage& m){if(m.isNoteOn()||m.isContr
  else if(m.isNoteOff())engine.noteOff(m.getChannel(),m.getNoteNumber());else if(m.isController())engine.controller(m.getChannel(),m.getControllerNumber(),m.getControllerValue());
  else if(m.isPitchWheel())engine.pitchWheel(m.getChannel(),m.getPitchWheelValue());}
 void StingProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& messages){juce::ScopedNoDenormals noDenormals;buffer.clear();
+ if(!license.allowsAudio()){messages.clear();return;}  // demo over / licence revoked: silence, UI explains why
+
  for(size_t i=0;i<sting::Count;++i)engine.values[i]=raw[i]->load();
  engine.synchronise();
  if(auto* ph=getPlayHead())if(auto pos=ph->getPosition())if(auto bpm=pos->getBpm())if(std::isfinite(*bpm)&&*bpm>0)tempo=*bpm;
@@ -63,7 +65,7 @@ void StingProcessor::setStateInformation(const void* data,int bytes){if(auto xml
 juce::var StingProcessor::snapshot()const{auto* obj=new juce::DynamicObject();
  for(size_t i=0;i<sting::Count;++i)obj->setProperty(sting::specs[i].id,raw[i]->load());
  obj->setProperty("schema",schemaForUI);obj->setProperty("peak",peak.load());obj->setProperty("voices",activeVoices.load());obj->setProperty("tempo",tempo.load());obj->setProperty("patch",patch.load());
- obj->setProperty("peakL",peakL.load());obj->setProperty("peakR",peakR.load());obj->setProperty("midiActivity",(int)midiActivity.load());
+ obj->setProperty("license",license.info());obj->setProperty("peakL",peakL.load());obj->setProperty("peakR",peakR.load());obj->setProperty("midiActivity",(int)midiActivity.load());
  juce::Array<juce::var> samples;const auto head=scopeHead.load(std::memory_order_acquire);for(size_t i=0;i<scope.size();++i)samples.add(scope[(head+i)%scope.size()].load(std::memory_order_relaxed));obj->setProperty("scope",samples);return obj;
 }
 namespace {
@@ -140,6 +142,10 @@ public:
    .withNativeFunction("preset",[this](const auto& a,auto done){p.preset(a.size()?juce::jlimit(0,sting::factoryCount-1,(int)a[0]):0);done(p.snapshot());})
    .withNativeFunction("panic",[this](const auto&,auto done){p.keyboard.allNotesOff(0);p.panicRequested=true;done(true);})
    .withNativeFunction("note",[this](const auto& a,auto done){if(a.size()>=2){int note=juce::jlimit(0,127,(int)a[0]);if((bool)a[1])p.keyboard.noteOn(1,note,.8f);else p.keyboard.noteOff(1,note,0);}done(true);})
+   .withNativeFunction("licenseInfo",[this](const auto&,auto done){done(p.license.info());})
+   .withNativeFunction("licenseActivate",[this](const auto& a,auto done){if(a.size())p.license.requestActivate(a[0].toString());done(p.license.info());})
+   .withNativeFunction("licenseDeactivate",[this](const auto&,auto done){p.license.requestDeactivate();done(p.license.info());})
+   .withNativeFunction("licenseBuy",[](const auto&,auto done){kricker::LicenseManager::openBuyPage();done(true);})
    .withNativeFunction("file",[this](const auto& a,auto done){done(fileAction(a));})
    .withResourceProvider([](const juce::String& path)->std::optional<juce::WebBrowserComponent::Resource>{
     const char* data=nullptr;int size=0;juce::String mime;
@@ -147,6 +153,7 @@ public:
     else if(path=="/style.css"){data=BinaryData::style_css;size=BinaryData::style_cssSize;mime="text/css";}
     else if(path=="/modern.css"){data=BinaryData::modern_css;size=BinaryData::modern_cssSize;mime="text/css";}
     else if(path=="/app.js"){data=BinaryData::app_js;size=BinaryData::app_jsSize;mime="text/javascript";}
+    else if(path=="/license.js"){data=BinaryData::license_js;size=BinaryData::license_jsSize;mime="text/javascript";}
     else if(path=="/schema.js"){data=BinaryData::schema_js;size=BinaryData::schema_jsSize;mime="text/javascript";}else return {};
     std::vector<std::byte> bytes((size_t)size);std::memcpy(bytes.data(),data,(size_t)size);return juce::WebBrowserComponent::Resource{std::move(bytes),mime};});
   browserOptions=options;health.tick=[this]{healthTick();};

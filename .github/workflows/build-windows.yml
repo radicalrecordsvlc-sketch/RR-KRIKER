@@ -17,8 +17,10 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Licence Worker tests (Node)
+        run: node --test worker/test_worker.mjs
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DKRICKER_LICENSE_URL=${{ vars.KRICKER_LICENSE_URL }}" "-DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}"
       - name: Build plugin, standalone and test programs
         run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
       - name: Tests without graphical WebView2
