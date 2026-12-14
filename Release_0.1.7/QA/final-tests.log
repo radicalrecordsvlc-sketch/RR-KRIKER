@@ -1,0 +1,209 @@
+Start testing: Dec 14 10:01 Hora estándar romance
+----------------------------------------------------------
+1/5 Testing: DSP
+1/5 Test: DSP
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingDSPQA.exe" "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/QA"
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"DSP" start time: Dec 14 10:01 Hora estándar romance
+Output:
+----------------------------------------------------------
+PASS INIT is one unmodulated saw, no sub or effects
+PASS INIT produces audible audio with headroom
+PASS A4 sine tuning 440 Hz
+PASS Coarse +12 is one octave
+PASS Fine +100 cents is one semitone
+PASS OSC2 cannot leak at mix zero
+PASS OSC1 cannot leak at mix one without FM
+PASS Muted OSC3 cannot leak
+PASS Optional sub oscillator adds signal
+PASS PW does not change sine
+PASS PW changes pulse waveform
+PASS OSC1 frequency-modulates OSC2
+PASS Ring modulation changes output
+PASS Dual detune changes output
+PASS Distortion adds harmonics
+PASS Filter ADSR modulates cutoff
+PASS LFO1 modulates filter
+PASS LFO2 modulates amplitude
+PASS ADSR attack time 10 ms
+PASS ADSR decay reaches sustain
+PASS ADSR release ends and frees voice
+PASS Sustain holds a released note
+PASS Sustain release stops note
+PASS Voice stealing bounded at 16 voices
+PASS CC120 silences all voices
+PASS Mono returns to a still-held note
+PASS Mono releases without stuck notes
+PASS LFO 1/8 sync is 4 Hz at 120 BPM
+PASS LFO sync follows tempo changes
+PASS Glide reaches octave destination in 100 ms, both directions, 44.1/48/96 kHz and 1x/2x
+PASS Mono portamento remembers pitch across silence with zero release
+PASS First note after PANIC starts at correct pitch
+PASS Legato overlap preserves ADSRs, oscillator phase and LFO phase
+PASS Legato overlapping notes glide from current pitch
+PASS Legato detached notes retrigger at their own pitch
+PASS New destination during glide starts from current audible pitch
+PASS Interrupted glide reverses smoothly
+PASS Mono priority returns across MIDI channels without stuck notes
+PASS Cross-channel mono sequence releases all voices
+PASS Mono repeated overlapping pitch survives first note-off
+PASS Mono repeated pitch releases after final note-off
+PASS Poly repeated pitch releases only one matching voice per note-off
+PASS Zero Glide preserves immediate pitch transitions
+PASS Legato velocity changes are smoothed to avoid a sudden gain jump
+PASS Global engine preserves 120 ms release and has zero fixed latency at all rates and qualities
+PASS Global cutoff smoothing reaches below 500 Hz within 3 ms after a 20 kHz to 100 Hz change
+PASS Stress: all filters, both engines, 44.1/48/96 kHz, max modulation, finite output
+Stress duration 0.147822 s
+47 passed, 0 failed
+<end of output>
+Test time =   0.38 sec
+----------------------------------------------------------
+Test Passed.
+"DSP" end time: Dec 14 10:01 Hora estándar romance
+"DSP" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/5 Testing: Plugin
+2/5 Test: Plugin
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingPluginQA_artefacts/Release/StingPluginQA.exe" "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/Presets"
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"Plugin" start time: Dec 14 10:01 Hora estándar romance
+Output:
+----------------------------------------------------------
+PASS Instrument bus and MIDI contract
+PASS All 50 controls are host parameters, new Legato appended
+PASS Optimized engine always reports zero sample latency
+PASS Classic/Clean produces audio on the MIDI event sample, no hidden delay
+PASS Classic/Clean produces audio on the MIDI event sample, no hidden delay
+PASS Sample-accurate MIDI onset inside block
+PASS Note off releases and returns to silence
+PASS DAW state roundtrip preserves patch
+PASS Rejects nonfinite and unknown parameter writes
+PASS Malformed state is ignored
+PASS Parameter writes clamp to range
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Factory patch produces finite audible output
+PASS Newstyle import retains every mapped source parameter
+PASS Portable Newstyle preset exported
+PASS Newstyle file reload retains bank index and sound parameters
+PASS Factory patch produces finite audible output
+PASS Newstyle import retains every mapped source parameter
+PASS Portable Newstyle preset exported
+PASS Newstyle file reload retains bank index and sound parameters
+PASS Factory patch produces finite audible output
+PASS Newstyle import retains every mapped source parameter
+PASS Portable Newstyle preset exported
+PASS Newstyle file reload retains bank index and sound parameters
+PASS Actual 0.1.5 preset upgrades to the global optimized engine without a Response parameter
+PASS INIT resets optional sources and effects
+PASS UI snapshot schema and scope valid
+PASS Editor size persists with DAW state
+PASS Stereo output and MIDI activity exposed to real UI LEDs
+PASS Actual 0.1.1 Newstyle preset files retain all 49 old parameters and initialize Legato off
+PASS Mono Legato and portamento time survive state roundtrip
+PASS Piano Roll example is a valid standard MIDI file with six normal notes
+ALL PASSED
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"Plugin" end time: Dec 14 10:01 Hora estándar romance
+"Plugin" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/5 Testing: VST3Wrapper
+3/5 Test: VST3Wrapper
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingVST3QA_artefacts/Release/StingVST3QA.exe" "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3/Contents/x86_64-win/../.."
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"VST3Wrapper" start time: Dec 14 10:01 Hora estándar romance
+Output:
+----------------------------------------------------------
+PASS VST3 bundle discovered by independent host
+PASS VST3 identifies as Radical Records instrument
+PASS Host discovers RADICAL KRICKER under RADICAL KRICKER.vst3, without the Sting filename
+PASS VST3 instance initializes
+PASS Instantiated VST3 reports RADICAL KRICKER to the host
+PASS Wrapper exposes zero sample latency without any extra mode
+PASS VST3 MIDI event reaches DSP at correct sample
+PASS VST3 exports persistent state
+PASS VST3 note-off returns output to silence
+PASS VST3 reports 0 samples (0.00 ms) in 40 Classic/Clean, 44.1/48/88.2/96/192 kHz and 32/128/512/1024 buffer configurations
+PASS All 40 VST3 configurations emit audio on the MIDI event sample with attack zero
+PASS VST3 exposes original Mono/Glide and appended Legato for automation
+PASS VST3 legato melody is sample-consistent across 64/128/512/1024 sample buffers
+PASS VST3 legato sequence releases without a stuck voice
+ALL WRAPPER TESTS PASSED
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"VST3Wrapper" end time: Dec 14 10:01 Hora estándar romance
+"VST3Wrapper" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/5 Testing: AudioCompatibility
+4/5 Test: AudioCompatibility
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingCompatibilityQA.exe"
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"AudioCompatibility" start time: Dec 14 10:01 Hora estándar romance
+Output:
+----------------------------------------------------------
+PASS All 49 original parameter indices, IDs, ranges, defaults and normalized mappings unchanged
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 0
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 1
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 2
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 3
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 4
+PASS Classic waveform and envelopes unchanged after removing old 16 sample delay: scenario 5
+PASS Optimized Classic preserves waveform and envelope after removing 16 samples: patch 0
+PASS Optimized Classic preserves waveform and envelope after removing 16 samples: patch 1
+PASS Optimized Classic preserves waveform and envelope after removing 16 samples: patch 2
+PASS Optimized Classic preserves waveform and envelope after removing 16 samples: patch 3
+BENCH 8 notes + Dual, 16000 frames, median of 3: quality 0, original 21.515 ms, Optimized 13.8418 ms
+BENCH 8 notes + Dual, 16000 frames, median of 3: quality 1, original 40.5893 ms, Optimized 29.9973 ms
+<end of output>
+Test time =   0.57 sec
+----------------------------------------------------------
+Test Passed.
+"AudioCompatibility" end time: Dec 14 10:01 Hora estándar romance
+"AudioCompatibility" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/5 Testing: EditorReuse
+5/5 Test: EditorReuse
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingPluginQA_artefacts/Release/StingPluginQA.exe" "--editor-reuse"
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"EditorReuse" start time: Dec 14 10:01 Hora estándar romance
+Output:
+----------------------------------------------------------
+PASS Real WebView2 loads and paints into the first editor native window
+PASS Hidden editor suspends snapshot polling
+PASS Reopening preserves chosen dimensions within two-pixel native DPI rounding
+PASS Ten editor destruction/recreation cycles retain one loaded DOM and session token
+PASS Cached WebView native window follows each new editor peer
+PASS Reopened interface presents current host parameters on its next frame
+OPENING cold-to-frame 1737.1 ms; warm construction median 33.4412 ms; warm state/frame median 74.3743 ms; maximum 285.552 ms
+PASS Warm editor creation is faster than a cold WebView initialization
+PASS Destroyed host editor leaves cached view idle without polling
+PASS Second plugin instance initializes its independent page
+PASS Plugin instances do not share UI state or native callbacks
+PASS Processor deletion from a worker disposes WebView on the owning GUI thread
+PASS Editor caching keeps zero sample audio latency
+ALL EDITOR REUSE TESTS PASSED
+<end of output>
+Test time =   5.26 sec
+----------------------------------------------------------
+Test Passed.
+"EditorReuse" end time: Dec 14 10:01 Hora estándar romance
+"EditorReuse" time elapsed: 00:00:05
+----------------------------------------------------------
+
+End testing: Dec 14 10:01 Hora estándar romance

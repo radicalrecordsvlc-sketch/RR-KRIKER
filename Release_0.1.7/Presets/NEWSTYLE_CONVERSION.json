@@ -1,0 +1,1046 @@
+[
+  {
+    "name": "Newstyle 1",
+    "factoryIndex": 8,
+    "source": "kaza wasp.fst",
+    "sha256": "a85b8dcabd0b8bf5e20842058ff4d1b6ec9e316fbdda16a538a960455bb5c564",
+    "plugin": "Wasp",
+    "sourceVersion": 1,
+    "linkByte": 0,
+    "parameters": [
+      {
+        "index": 0,
+        "name": "OSC1 shape",
+        "raw": 0,
+        "target": "wave1",
+        "value": 0
+      },
+      {
+        "index": 1,
+        "name": "OSC1 coarse",
+        "raw": 94,
+        "target": "coarse1",
+        "value": 16.875
+      },
+      {
+        "index": 2,
+        "name": "OSC1 fine",
+        "raw": 128,
+        "target": "fine1",
+        "value": 100
+      },
+      {
+        "index": 3,
+        "name": "OSC2 shape",
+        "raw": 0,
+        "target": "wave2",
+        "value": 0
+      },
+      {
+        "index": 4,
+        "name": "OSC2 coarse",
+        "raw": 92,
+        "target": "coarse2",
+        "value": 15.75
+      },
+      {
+        "index": 5,
+        "name": "OSC2 fine",
+        "raw": 128,
+        "target": "fine2",
+        "value": 100
+      },
+      {
+        "index": 6,
+        "name": "OSC3 shape",
+        "raw": 1,
+        "target": "subWave",
+        "value": 1
+      },
+      {
+        "index": 7,
+        "name": "OSC3 amount",
+        "raw": 120,
+        "target": "sub",
+        "value": 0.9375
+      },
+      {
+        "index": 8,
+        "name": "OSC1/2 mix",
+        "raw": 39,
+        "target": "mix",
+        "value": 0.3046875
+      },
+      {
+        "index": 9,
+        "name": "Pulse width",
+        "raw": 128,
+        "target": "pw",
+        "value": 1
+      },
+      {
+        "index": 10,
+        "name": "FM",
+        "raw": 0,
+        "target": "fm",
+        "value": 0
+      },
+      {
+        "index": 11,
+        "name": "Ring modulation",
+        "raw": 0,
+        "target": "ring",
+        "value": 0
+      },
+      {
+        "index": 12,
+        "name": "Amp attack",
+        "raw": 0,
+        "target": "attack",
+        "value": 0
+      },
+      {
+        "index": 13,
+        "name": "Amp decay",
+        "raw": 128,
+        "target": "decay",
+        "value": 8.191
+      },
+      {
+        "index": 14,
+        "name": "Amp sustain",
+        "raw": 128,
+        "target": "sustain",
+        "value": 1
+      },
+      {
+        "index": 15,
+        "name": "Amp release",
+        "raw": 4,
+        "target": "release",
+        "value": 0.0003252
+      },
+      {
+        "index": 16,
+        "name": "Filter attack",
+        "raw": 0,
+        "target": "fAttack",
+        "value": 0
+      },
+      {
+        "index": 17,
+        "name": "Filter decay",
+        "raw": 81,
+        "target": "fDecay",
+        "value": 0.2985312
+      },
+      {
+        "index": 18,
+        "name": "Filter sustain",
+        "raw": 128,
+        "target": "fSustain",
+        "value": 1
+      },
+      {
+        "index": 19,
+        "name": "Filter release",
+        "raw": 128,
+        "target": "fRelease",
+        "value": 8.191
+      },
+      {
+        "index": 20,
+        "name": "Keyboard tracking",
+        "raw": 0,
+        "target": "track",
+        "value": 0
+      },
+      {
+        "index": 21,
+        "name": "Filter type",
+        "raw": 2,
+        "target": "filter",
+        "value": 2
+      },
+      {
+        "index": 22,
+        "name": "Cutoff",
+        "raw": 165,
+        "target": "cut",
+        "value": 186.7008059
+      },
+      {
+        "index": 23,
+        "name": "Resonance",
+        "raw": 56,
+        "target": "res",
+        "value": 0.4375
+      },
+      {
+        "index": 24,
+        "name": "Envelope amount",
+        "raw": 39,
+        "target": "env",
+        "value": 2.4375
+      },
+      {
+        "index": 25,
+        "name": "LFO1 shape",
+        "raw": 1,
+        "target": "l1Wave",
+        "value": 1
+      },
+      {
+        "index": 26,
+        "name": "LFO1 target",
+        "raw": 0,
+        "target": "l1Dest",
+        "value": 0
+      },
+      {
+        "index": 27,
+        "name": "LFO1 amount",
+        "raw": 0,
+        "target": "l1Amt",
+        "value": 0
+      },
+      {
+        "index": 28,
+        "name": "LFO1 speed",
+        "raw": 96,
+        "target": "l1Rate",
+        "value": 5.9813951
+      },
+      {
+        "index": 29,
+        "name": "LFO1 sync",
+        "raw": 0,
+        "target": "l1Sync",
+        "value": 0
+      },
+      {
+        "index": 30,
+        "name": "LFO1 reset",
+        "raw": 1,
+        "target": "l1Reset",
+        "value": 1
+      },
+      {
+        "index": 31,
+        "name": "LFO2 shape",
+        "raw": 1,
+        "target": "l2Wave",
+        "value": 1
+      },
+      {
+        "index": 32,
+        "name": "LFO2 target",
+        "raw": 0,
+        "target": "l2Dest",
+        "value": 0
+      },
+      {
+        "index": 33,
+        "name": "LFO2 amount",
+        "raw": 0,
+        "target": "l2Amt",
+        "value": 0
+      },
+      {
+        "index": 34,
+        "name": "LFO2 speed",
+        "raw": 0,
+        "target": "l2Rate",
+        "value": 0.02
+      },
+      {
+        "index": 35,
+        "name": "LFO2 sync",
+        "raw": 0,
+        "target": "l2Sync",
+        "value": 0
+      },
+      {
+        "index": 36,
+        "name": "LFO2 reset",
+        "raw": 1,
+        "target": "l2Reset",
+        "value": 1
+      },
+      {
+        "index": 37,
+        "name": "Distortion on",
+        "raw": 1,
+        "target": "dist",
+        "value": 1
+      },
+      {
+        "index": 38,
+        "name": "Distortion drive",
+        "raw": 128,
+        "target": "drive",
+        "value": 36
+      },
+      {
+        "index": 39,
+        "name": "Distortion tone",
+        "raw": 128,
+        "target": "tone",
+        "value": 1
+      },
+      {
+        "index": 40,
+        "name": "Dual voice",
+        "raw": 0,
+        "target": "dual",
+        "value": 0
+      }
+    ],
+    "values": {
+      "wave1": 0,
+      "coarse1": 16.875,
+      "fine1": 100,
+      "wave2": 0,
+      "coarse2": 15.75,
+      "fine2": 100,
+      "subWave": 1,
+      "sub": 0.9375,
+      "mix": 0.3046875,
+      "pw": 1,
+      "fm": 0,
+      "ring": 0,
+      "attack": 0,
+      "decay": 8.191,
+      "sustain": 1,
+      "release": 0.0003252,
+      "fAttack": 0,
+      "fDecay": 0.2985312,
+      "fSustain": 1,
+      "fRelease": 8.191,
+      "track": 0,
+      "filter": 2,
+      "cut": 186.7008059,
+      "res": 0.4375,
+      "env": 2.4375,
+      "l1Wave": 1,
+      "l1Dest": 0,
+      "l1Amt": 0,
+      "l1Rate": 5.9813951,
+      "l1Sync": 0,
+      "l1Reset": 1,
+      "l2Wave": 1,
+      "l2Dest": 0,
+      "l2Amt": 0,
+      "l2Rate": 0.02,
+      "l2Sync": 0,
+      "l2Reset": 1,
+      "dist": 1,
+      "drive": 36,
+      "tone": 1,
+      "dual": 0,
+      "link": 0,
+      "quality": 0,
+      "mode": 0,
+      "glide": 0,
+      "velocity": 0,
+      "volume": -12
+    },
+    "fidelity": "Raw source values and routing are preserved in this report. Frequency/time/FM/drive response curves are explicit STING mappings, not a measured identity with the original DSP. A/B calibration remains pending."
+  },
+  {
+    "name": "Newstyle 2",
+    "factoryIndex": 9,
+    "source": "kaza y vilra wasp.fst",
+    "sha256": "5c2efb3f2717dc35e3b1b6f055f8574cd45c064db9a5f19488d249b1d0bb0d0a",
+    "plugin": "Wasp",
+    "sourceVersion": 1,
+    "linkByte": 0,
+    "parameters": [
+      {
+        "index": 0,
+        "name": "OSC1 shape",
+        "raw": 0,
+        "target": "wave1",
+        "value": 0
+      },
+      {
+        "index": 1,
+        "name": "OSC1 coarse",
+        "raw": 82,
+        "target": "coarse1",
+        "value": 10.125
+      },
+      {
+        "index": 2,
+        "name": "OSC1 fine",
+        "raw": 41,
+        "target": "fine1",
+        "value": -35.9375
+      },
+      {
+        "index": 3,
+        "name": "OSC2 shape",
+        "raw": 1,
+        "target": "wave2",
+        "value": 1
+      },
+      {
+        "index": 4,
+        "name": "OSC2 coarse",
+        "raw": 75,
+        "target": "coarse2",
+        "value": 6.1875
+      },
+      {
+        "index": 5,
+        "name": "OSC2 fine",
+        "raw": 77,
+        "target": "fine2",
+        "value": 20.3125
+      },
+      {
+        "index": 6,
+        "name": "OSC3 shape",
+        "raw": 0,
+        "target": "subWave",
+        "value": 0
+      },
+      {
+        "index": 7,
+        "name": "OSC3 amount",
+        "raw": 0,
+        "target": "sub",
+        "value": 0
+      },
+      {
+        "index": 8,
+        "name": "OSC1/2 mix",
+        "raw": 38,
+        "target": "mix",
+        "value": 0.296875
+      },
+      {
+        "index": 9,
+        "name": "Pulse width",
+        "raw": 128,
+        "target": "pw",
+        "value": 1
+      },
+      {
+        "index": 10,
+        "name": "FM",
+        "raw": 128,
+        "target": "fm",
+        "value": 1
+      },
+      {
+        "index": 11,
+        "name": "Ring modulation",
+        "raw": 0,
+        "target": "ring",
+        "value": 0
+      },
+      {
+        "index": 12,
+        "name": "Amp attack",
+        "raw": 22,
+        "target": "attack",
+        "value": 0.0037056
+      },
+      {
+        "index": 13,
+        "name": "Amp decay",
+        "raw": 128,
+        "target": "decay",
+        "value": 8.191
+      },
+      {
+        "index": 14,
+        "name": "Amp sustain",
+        "raw": 128,
+        "target": "sustain",
+        "value": 1
+      },
+      {
+        "index": 15,
+        "name": "Amp release",
+        "raw": 0,
+        "target": "release",
+        "value": 0
+      },
+      {
+        "index": 16,
+        "name": "Filter attack",
+        "raw": 22,
+        "target": "fAttack",
+        "value": 0.0037056
+      },
+      {
+        "index": 17,
+        "name": "Filter decay",
+        "raw": 128,
+        "target": "fDecay",
+        "value": 8.191
+      },
+      {
+        "index": 18,
+        "name": "Filter sustain",
+        "raw": 128,
+        "target": "fSustain",
+        "value": 1
+      },
+      {
+        "index": 19,
+        "name": "Filter release",
+        "raw": 108,
+        "target": "fRelease",
+        "value": 2.0031156
+      },
+      {
+        "index": 20,
+        "name": "Keyboard tracking",
+        "raw": 0,
+        "target": "track",
+        "value": 0
+      },
+      {
+        "index": 21,
+        "name": "Filter type",
+        "raw": 0,
+        "target": "filter",
+        "value": 0
+      },
+      {
+        "index": 22,
+        "name": "Cutoff",
+        "raw": 133,
+        "target": "cut",
+        "value": 121.060495
+      },
+      {
+        "index": 23,
+        "name": "Resonance",
+        "raw": 76,
+        "target": "res",
+        "value": 0.59375
+      },
+      {
+        "index": 24,
+        "name": "Envelope amount",
+        "raw": 78,
+        "target": "env",
+        "value": 4.875
+      },
+      {
+        "index": 25,
+        "name": "LFO1 shape",
+        "raw": 2,
+        "target": "l1Wave",
+        "value": 2
+      },
+      {
+        "index": 26,
+        "name": "LFO1 target",
+        "raw": 0,
+        "target": "l1Dest",
+        "value": 0
+      },
+      {
+        "index": 27,
+        "name": "LFO1 amount",
+        "raw": 0,
+        "target": "l1Amt",
+        "value": 0
+      },
+      {
+        "index": 28,
+        "name": "LFO1 speed",
+        "raw": 128,
+        "target": "l1Rate",
+        "value": 40
+      },
+      {
+        "index": 29,
+        "name": "LFO1 sync",
+        "raw": 0,
+        "target": "l1Sync",
+        "value": 0
+      },
+      {
+        "index": 30,
+        "name": "LFO1 reset",
+        "raw": 1,
+        "target": "l1Reset",
+        "value": 1
+      },
+      {
+        "index": 31,
+        "name": "LFO2 shape",
+        "raw": 1,
+        "target": "l2Wave",
+        "value": 1
+      },
+      {
+        "index": 32,
+        "name": "LFO2 target",
+        "raw": 0,
+        "target": "l2Dest",
+        "value": 0
+      },
+      {
+        "index": 33,
+        "name": "LFO2 amount",
+        "raw": 0,
+        "target": "l2Amt",
+        "value": 0
+      },
+      {
+        "index": 34,
+        "name": "LFO2 speed",
+        "raw": 110,
+        "target": "l2Rate",
+        "value": 13.7357586
+      },
+      {
+        "index": 35,
+        "name": "LFO2 sync",
+        "raw": 0,
+        "target": "l2Sync",
+        "value": 0
+      },
+      {
+        "index": 36,
+        "name": "LFO2 reset",
+        "raw": 1,
+        "target": "l2Reset",
+        "value": 1
+      },
+      {
+        "index": 37,
+        "name": "Distortion on",
+        "raw": 1,
+        "target": "dist",
+        "value": 1
+      },
+      {
+        "index": 38,
+        "name": "Distortion drive",
+        "raw": 128,
+        "target": "drive",
+        "value": 36
+      },
+      {
+        "index": 39,
+        "name": "Distortion tone",
+        "raw": 128,
+        "target": "tone",
+        "value": 1
+      },
+      {
+        "index": 40,
+        "name": "Dual voice",
+        "raw": 0,
+        "target": "dual",
+        "value": 0
+      }
+    ],
+    "values": {
+      "wave1": 0,
+      "coarse1": 10.125,
+      "fine1": -35.9375,
+      "wave2": 1,
+      "coarse2": 6.1875,
+      "fine2": 20.3125,
+      "subWave": 0,
+      "sub": 0,
+      "mix": 0.296875,
+      "pw": 1,
+      "fm": 1,
+      "ring": 0,
+      "attack": 0.0037056,
+      "decay": 8.191,
+      "sustain": 1,
+      "release": 0,
+      "fAttack": 0.0037056,
+      "fDecay": 8.191,
+      "fSustain": 1,
+      "fRelease": 2.0031156,
+      "track": 0,
+      "filter": 0,
+      "cut": 121.060495,
+      "res": 0.59375,
+      "env": 4.875,
+      "l1Wave": 2,
+      "l1Dest": 0,
+      "l1Amt": 0,
+      "l1Rate": 40,
+      "l1Sync": 0,
+      "l1Reset": 1,
+      "l2Wave": 1,
+      "l2Dest": 0,
+      "l2Amt": 0,
+      "l2Rate": 13.7357586,
+      "l2Sync": 0,
+      "l2Reset": 1,
+      "dist": 1,
+      "drive": 36,
+      "tone": 1,
+      "dual": 0,
+      "link": 0,
+      "quality": 0,
+      "mode": 0,
+      "glide": 0,
+      "velocity": 0,
+      "volume": -12
+    },
+    "fidelity": "Raw source values and routing are preserved in this report. Frequency/time/FM/drive response curves are explicit STING mappings, not a measured identity with the original DSP. A/B calibration remains pending."
+  },
+  {
+    "name": "Newstyle 3",
+    "factoryIndex": 10,
+    "source": "tremendo wasp.fst",
+    "sha256": "c24bacd12ab15d57371f3863ec274ff81de3fd5d3aeab75c83adfb0f4aea26bb",
+    "plugin": "Wasp",
+    "sourceVersion": 1,
+    "linkByte": 0,
+    "parameters": [
+      {
+        "index": 0,
+        "name": "OSC1 shape",
+        "raw": 0,
+        "target": "wave1",
+        "value": 0
+      },
+      {
+        "index": 1,
+        "name": "OSC1 coarse",
+        "raw": 50,
+        "target": "coarse1",
+        "value": -7.875
+      },
+      {
+        "index": 2,
+        "name": "OSC1 fine",
+        "raw": 76,
+        "target": "fine1",
+        "value": 18.75
+      },
+      {
+        "index": 3,
+        "name": "OSC2 shape",
+        "raw": 2,
+        "target": "wave2",
+        "value": 2
+      },
+      {
+        "index": 4,
+        "name": "OSC2 coarse",
+        "raw": 106,
+        "target": "coarse2",
+        "value": 23.625
+      },
+      {
+        "index": 5,
+        "name": "OSC2 fine",
+        "raw": 0,
+        "target": "fine2",
+        "value": -100
+      },
+      {
+        "index": 6,
+        "name": "OSC3 shape",
+        "raw": 1,
+        "target": "subWave",
+        "value": 1
+      },
+      {
+        "index": 7,
+        "name": "OSC3 amount",
+        "raw": 0,
+        "target": "sub",
+        "value": 0
+      },
+      {
+        "index": 8,
+        "name": "OSC1/2 mix",
+        "raw": 0,
+        "target": "mix",
+        "value": 0
+      },
+      {
+        "index": 9,
+        "name": "Pulse width",
+        "raw": 128,
+        "target": "pw",
+        "value": 1
+      },
+      {
+        "index": 10,
+        "name": "FM",
+        "raw": 40,
+        "target": "fm",
+        "value": 0.3125
+      },
+      {
+        "index": 11,
+        "name": "Ring modulation",
+        "raw": 0,
+        "target": "ring",
+        "value": 0
+      },
+      {
+        "index": 12,
+        "name": "Amp attack",
+        "raw": 0,
+        "target": "attack",
+        "value": 0
+      },
+      {
+        "index": 13,
+        "name": "Amp decay",
+        "raw": 128,
+        "target": "decay",
+        "value": 8.191
+      },
+      {
+        "index": 14,
+        "name": "Amp sustain",
+        "raw": 128,
+        "target": "sustain",
+        "value": 1
+      },
+      {
+        "index": 15,
+        "name": "Amp release",
+        "raw": 28,
+        "target": "release",
+        "value": 0.0061788
+      },
+      {
+        "index": 16,
+        "name": "Filter attack",
+        "raw": 0,
+        "target": "fAttack",
+        "value": 0
+      },
+      {
+        "index": 17,
+        "name": "Filter decay",
+        "raw": 128,
+        "target": "fDecay",
+        "value": 8.191
+      },
+      {
+        "index": 18,
+        "name": "Filter sustain",
+        "raw": 128,
+        "target": "fSustain",
+        "value": 1
+      },
+      {
+        "index": 19,
+        "name": "Filter release",
+        "raw": 128,
+        "target": "fRelease",
+        "value": 8.191
+      },
+      {
+        "index": 20,
+        "name": "Keyboard tracking",
+        "raw": 0,
+        "target": "track",
+        "value": 0
+      },
+      {
+        "index": 21,
+        "name": "Filter type",
+        "raw": 2,
+        "target": "filter",
+        "value": 2
+      },
+      {
+        "index": 22,
+        "name": "Cutoff",
+        "raw": 186,
+        "target": "cut",
+        "value": 248.0935804
+      },
+      {
+        "index": 23,
+        "name": "Resonance",
+        "raw": 70,
+        "target": "res",
+        "value": 0.546875
+      },
+      {
+        "index": 24,
+        "name": "Envelope amount",
+        "raw": 45,
+        "target": "env",
+        "value": 2.8125
+      },
+      {
+        "index": 25,
+        "name": "LFO1 shape",
+        "raw": 2,
+        "target": "l1Wave",
+        "value": 2
+      },
+      {
+        "index": 26,
+        "name": "LFO1 target",
+        "raw": 0,
+        "target": "l1Dest",
+        "value": 0
+      },
+      {
+        "index": 27,
+        "name": "LFO1 amount",
+        "raw": 48,
+        "target": "l1Amt",
+        "value": 0.375
+      },
+      {
+        "index": 28,
+        "name": "LFO1 speed",
+        "raw": 67,
+        "target": "l1Rate",
+        "value": 1.0688405
+      },
+      {
+        "index": 29,
+        "name": "LFO1 sync",
+        "raw": 0,
+        "target": "l1Sync",
+        "value": 0
+      },
+      {
+        "index": 30,
+        "name": "LFO1 reset",
+        "raw": 1,
+        "target": "l1Reset",
+        "value": 1
+      },
+      {
+        "index": 31,
+        "name": "LFO2 shape",
+        "raw": 2,
+        "target": "l2Wave",
+        "value": 2
+      },
+      {
+        "index": 32,
+        "name": "LFO2 target",
+        "raw": 2,
+        "target": "l2Dest",
+        "value": 2
+      },
+      {
+        "index": 33,
+        "name": "LFO2 amount",
+        "raw": 0,
+        "target": "l2Amt",
+        "value": 0
+      },
+      {
+        "index": 34,
+        "name": "LFO2 speed",
+        "raw": 0,
+        "target": "l2Rate",
+        "value": 0.02
+      },
+      {
+        "index": 35,
+        "name": "LFO2 sync",
+        "raw": 1,
+        "target": "l2Sync",
+        "value": 1
+      },
+      {
+        "index": 36,
+        "name": "LFO2 reset",
+        "raw": 0,
+        "target": "l2Reset",
+        "value": 0
+      },
+      {
+        "index": 37,
+        "name": "Distortion on",
+        "raw": 1,
+        "target": "dist",
+        "value": 1
+      },
+      {
+        "index": 38,
+        "name": "Distortion drive",
+        "raw": 128,
+        "target": "drive",
+        "value": 36
+      },
+      {
+        "index": 39,
+        "name": "Distortion tone",
+        "raw": 128,
+        "target": "tone",
+        "value": 1
+      },
+      {
+        "index": 40,
+        "name": "Dual voice",
+        "raw": 1,
+        "target": "dual",
+        "value": 1
+      }
+    ],
+    "values": {
+      "wave1": 0,
+      "coarse1": -7.875,
+      "fine1": 18.75,
+      "wave2": 2,
+      "coarse2": 23.625,
+      "fine2": -100,
+      "subWave": 1,
+      "sub": 0,
+      "mix": 0,
+      "pw": 1,
+      "fm": 0.3125,
+      "ring": 0,
+      "attack": 0,
+      "decay": 8.191,
+      "sustain": 1,
+      "release": 0.0061788,
+      "fAttack": 0,
+      "fDecay": 8.191,
+      "fSustain": 1,
+      "fRelease": 8.191,
+      "track": 0,
+      "filter": 2,
+      "cut": 248.0935804,
+      "res": 0.546875,
+      "env": 2.8125,
+      "l1Wave": 2,
+      "l1Dest": 0,
+      "l1Amt": 0.375,
+      "l1Rate": 1.0688405,
+      "l1Sync": 0,
+      "l1Reset": 1,
+      "l2Wave": 2,
+      "l2Dest": 2,
+      "l2Amt": 0,
+      "l2Rate": 0.02,
+      "l2Sync": 1,
+      "l2Reset": 0,
+      "dist": 1,
+      "drive": 36,
+      "tone": 1,
+      "dual": 1,
+      "link": 0,
+      "quality": 0,
+      "mode": 0,
+      "glide": 0,
+      "velocity": 0,
+      "volume": -12
+    },
+    "fidelity": "Raw source values and routing are preserved in this report. Frequency/time/FM/drive response curves are explicit STING mappings, not a measured identity with the original DSP. A/B calibration remains pending."
+  }
+]

@@ -1,0 +1,48 @@
+{
+  "Name": "RADICAL KRICKER",
+  "Version": "0.1.7",
+  "Factory Info": {
+    "Vendor": "Radical Records",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB5252656352737431",
+      "Category": "Audio Module Class",
+      "Name": "RADICAL KRICKER",
+      "Vendor": "Radical Records",
+      "Version": "0.1.7",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD5252656352737431",
+      "Category": "Component Controller Class",
+      "Name": "RADICAL KRICKER",
+      "Vendor": "Radical Records",
+      "Version": "0.1.7",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

@@ -1,0 +1,15 @@
+Test project C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+    Start 1: DSP
+1/5 Test #1: DSP ..............................   Passed    0.38 sec
+    Start 2: Plugin
+2/5 Test #2: Plugin ...........................   Passed    0.25 sec
+    Start 3: VST3Wrapper
+3/5 Test #3: VST3Wrapper ......................   Passed    0.22 sec
+    Start 4: AudioCompatibility
+4/5 Test #4: AudioCompatibility ...............   Passed    0.57 sec
+    Start 5: EditorReuse
+5/5 Test #5: EditorReuse ......................   Passed    5.26 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   6.70 sec

@@ -1,0 +1,16 @@
+PASS 50 parameter schema and initialized knob readouts
+PASS No horizontal or vertical overflow
+PASS Size selector offers compact and large views, default 80 percent
+PASS Global engine has no Direct button and preserves envelope controls
+PASS Wave selection and toggle controls update state
+PASS Vertical drag changes cutoff; double click resets
+PASS Linked ADSR edits both envelopes
+PASS LFO sync enables division selector
+PASS Legato requires Mono and can be saved as a host parameter
+PASS Numeric entry supports exact value
+PASS Keyboard has 24 notes and releases on pointerup
+PASS Help dialog opens and closes
+PASS INIT restores one saw, sub and effects off
+PASS Resizable UI fits small window
+PASS No JavaScript errors
+0 UI failures

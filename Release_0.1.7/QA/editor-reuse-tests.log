@@ -1,0 +1,31 @@
+Testing: EditorReuse
+5/5 Test: EditorReuse
+Command: "C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build/StingPluginQA_artefacts/Release/StingPluginQA.exe" "--editor-reuse"
+Directory: C:/Users/mario/.codex/.chatgpt-projects/g-p-6ade51963ea4819191509e9899e851d2/RADICAL_STING/build
+"EditorReuse" start time: Dec 14 10:01 Hora est�ndar romance
+Output:
+----------------------------------------------------------
+PASS Real WebView2 loads and paints into the first editor native window
+PASS Hidden editor suspends snapshot polling
+PASS Reopening preserves chosen dimensions within two-pixel native DPI rounding
+PASS Ten editor destruction/recreation cycles retain one loaded DOM and session token
+PASS Cached WebView native window follows each new editor peer
+PASS Reopened interface presents current host parameters on its next frame
+OPENING cold-to-frame 1737.1 ms; warm construction median 33.4412 ms; warm state/frame median 74.3743 ms; maximum 285.552 ms
+PASS Warm editor creation is faster than a cold WebView initialization
+PASS Destroyed host editor leaves cached view idle without polling
+PASS Second plugin instance initializes its independent page
+PASS Plugin instances do not share UI state or native callbacks
+PASS Processor deletion from a worker disposes WebView on the owning GUI thread
+PASS Editor caching keeps zero sample audio latency
+ALL EDITOR REUSE TESTS PASSED
+<end of output>
+Test time =   5.26 sec
+----------------------------------------------------------
+Test Passed.
+"EditorReuse" end time: Dec 14 10:01 Hora est�ndar romance
+"EditorReuse" time elapsed: 00:00:05
+----------------------------------------------------------
+
+End testing: Dec 14 10:01 Hora est�ndar romance
+

@@ -1,0 +1,3 @@
+PASS Migration: old Sting removed from scan folder and both previous bundles preserved in backups.
+PASS Rollback: failed installation restores the previous Sting bundle unchanged.
+Instalador verificado: C:\Users\mario\.codex\.chatgpt-projects\g-p-6ade51963ea4819191509e9899e851d2\RADICAL_STING\build\Installer_v017\Radical Kricker Setup.exe

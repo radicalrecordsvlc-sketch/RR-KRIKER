@@ -1,0 +1,5 @@
+PASS Closing during an unanswered snapshot does not wait for the five-second timeout on reopen
+PASS Hidden retained page stops snapshot requests
+PASS Reopen refreshes current parameters and ignores stale pre-close replies
+PASS Closing mid-drag ends the host gesture and refreshes the knob on reopen
+PASS No JavaScript errors during hide/reopen cycles
