@@ -1,17 +1,16 @@
-name: Build Windows (RADICAL KRICKER)
+name: Build (Windows + macOS) and release
 on:
   push:
     branches: [main, claude/peaceful-thompson-y85khg]
-    paths: ['Release_0.1.7/Project/**', '.github/workflows/build-windows.yml']
+    tags: ['v*']
   workflow_dispatch:
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         shell: pwsh
-        working-directory: Release_0.1.7/Project
     steps:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
@@ -24,24 +23,91 @@ jobs:
       - name: Tests without graphical WebView2
         run: ctest --test-dir build --output-on-failure -E EditorReuse
       - name: Editor close/reopen test (needs a graphical session; informational)
+        id: reopen
         continue-on-error: true
         run: ctest --test-dir build --output-on-failure -R EditorReuse
       - name: Build installer
         run: ./Tools/build-installer.ps1
       - name: Collect outputs
         run: |
-          New-Item -ItemType Directory -Force -Path ../../dist | Out-Null
-          Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" ../../dist/
-          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" ../../dist/
-          Copy-Item -Recurse -Force build/v017/Standalone ../../dist/Standalone
-          Get-FileHash ../../dist/*.exe,"../../dist/RADICAL KRICKER.vst3/Contents/x86_64-win/RADICAL KRICKER.vst3" | Format-List
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" dist/
+          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/
+          Copy-Item -Recurse -Force build/v017/Standalone dist/Standalone
+          Compress-Archive -Path "dist/RADICAL KRICKER.vst3" -DestinationPath dist/RADICAL-KRICKER-VST3-windows-x64.zip
+          Compress-Archive -Path dist/Standalone/* -DestinationPath dist/RADICAL-KRICKER-Standalone-windows-x64.zip
+          Get-FileHash dist/*.exe,dist/*.zip | Format-List
       - uses: actions/upload-artifact@v4
         with:
-          name: RADICAL_KRICKER_0.1.8_windows_x64
-          path: dist
+          name: windows-x64
+          path: |
+            dist/Radical Kricker Setup.exe
+            dist/RADICAL-KRICKER-VST3-windows-x64.zip
+            dist/RADICAL-KRICKER-Standalone-windows-x64.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-logs
-          path: Release_0.1.7/Project/build/Testing
+          name: windows-test-logs
+          path: build/Testing
           if-no-files-found: ignore
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (universal arm64 + x86_64)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build VST3, Standalone and DSP test
+        run: cmake --build build --config Release --target Sting_VST3 Sting_Standalone StingDSPQA --parallel 4
+      - name: DSP tests
+        run: ctest --test-dir build -C Release -R DSP --output-on-failure
+      - name: Ad-hoc sign and package
+        run: |
+          mkdir -p dist
+          VST=$(find build -name "RADICAL KRICKER.vst3" -type d | head -1)
+          APP=$(find build -name "RADICAL KRICKER.app" -type d | head -1)
+          echo "VST3: $VST"; echo "APP: $APP"
+          codesign --force --deep -s - "$VST"
+          codesign --force --deep -s - "$APP"
+          ditto -c -k --keepParent "$VST" "dist/RADICAL-KRICKER-VST3-macos-universal.zip"
+          ditto -c -k --keepParent "$APP" "dist/RADICAL-KRICKER-Standalone-macos-universal.zip"
+          lipo -info "$VST/Contents/MacOS/"* || true
+          shasum -a 256 dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: dist/*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la assets
+          (cd assets && sha256sum * > SHA256SUMS.txt)
+          cat > notes.md <<'EOF'
+          **Versión de pruebas (pre-release).** Compilada automáticamente en GitHub Actions desde el código de este tag.
+
+          ## Descargas
+          - **Windows**: `Radical Kricker Setup.exe` (instalador del VST3), o `RADICAL-KRICKER-VST3-windows-x64.zip` para copiar a mano `RADICAL KRICKER.vst3` a `C:\Program Files\Common Files\VST3`. Requiere WebView2 Runtime. Cierra FL Studio antes de instalar.
+          - **macOS** (universal Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-VST3-macos-universal.zip` → copia `RADICAL KRICKER.vst3` a `/Library/Audio/Plug-Ins/VST3`. Firma *ad-hoc*, sin notarizar: la primera vez macOS lo bloqueará; ejecuta `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3"`.
+          - `SHA256SUMS.txt` con las sumas de comprobación.
+
+          ## Qué NO está verificado
+          - Ninguna prueba manual en FL Studio 26 ni en un Mac real.
+          - El arreglo de la ventana en blanco al reabrir (0.1.8) no está confirmado en FL Studio.
+          - La versión de macOS es nueva: compila, pero no se ha probado a mano.
+          EOF
+          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --verify-tag
