@@ -4,6 +4,11 @@ on:
     branches: [main, claude/peaceful-thompson-y85khg]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish as a GitHub pre-release (e.g. v0.1.8). Leave empty to only build.'
+        required: false
+        default: ''
 jobs:
   windows:
     runs-on: windows-latest
@@ -80,7 +85,7 @@ jobs:
           path: dist/*.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
     needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -93,7 +98,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           ls -la assets
           (cd assets && sha256sum * > SHA256SUMS.txt)
@@ -110,4 +115,4 @@ jobs:
           - El arreglo de la ventana en blanco al reabrir (0.1.8) no está confirmado en FL Studio.
           - La versión de macOS es nueva: compila, pero no se ha probado a mano.
           EOF
-          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --verify-tag
+          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
