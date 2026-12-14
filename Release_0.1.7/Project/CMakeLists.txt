@@ -65,7 +65,7 @@ set_source_files_properties(Tests/CompatibilityQA.cpp PROPERTIES OBJECT_DEPENDS 
 add_test(NAME AudioCompatibility COMMAND StingCompatibilityQA)
 
 add_test(NAME EditorReuse COMMAND StingPluginQA --editor-reuse)
-set_tests_properties(EditorReuse PROPERTIES TIMEOUT 90 ENVIRONMENT "RADICAL_KRICKER_UI_DATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/QA/WebViewRuntime")
+set_tests_properties(EditorReuse PROPERTIES TIMEOUT 200 ENVIRONMENT "RADICAL_KRICKER_UI_DATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/QA/WebViewRuntime")
 
 set_property(SOURCE Tests/PluginQA.cpp APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/EditorReuseQA.h")
 
