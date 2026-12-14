@@ -24,13 +24,18 @@ No se ha podido compilar ni ejecutar el plugin en Windows ni probarlo en FL Stud
 **Agravantes en el mismo camino (`ThirdParty/JUCE/.../juce_WebBrowserComponent_windows.cpp`, `createWebView`):**
 - El callback de `CreateCoreWebView2Controller` ignora el `HRESULT`. Si falla, `webViewController` queda nulo y `handleAsyncUpdate` vuelve a llamar a `createWebView` sin límite ni espera. Es un posible bucle de reintentos con la ventana en blanco.
 - No hay vigilancia: nada detecta que la interfaz no pinta y la reconstruye. `uiFrame` ya cuenta fotogramas y podría usarse para eso.
-- El mismo problema afecta si se cierra el editor antes de que termine la creación asíncrona del WebView2.
+- Lo mismo ocurre si se cierra el editor antes de que termine la creación asíncrona del WebView2.
 
-**Arreglo recomendado (sin probar):**
-1. Dejar de conservar el WebView entre aperturas. Crear un `StingBrowser` nuevo por editor; JUCE ya llama a `Close()` en su destructor, y es el patrón estándar.
-2. Mantener vivo un WebView2 oculto y vacío por proceso, con el mismo `userDataFolder`, para que el proceso del navegador no se cierre. Las reaperturas siguen siendo rápidas porque el nuevo controlador se une al navegador ya iniciado.
-3. Añadir un guardián: si 2–3 s después de mostrarse no ha llegado ningún `uiFrame`, destruir y reconstruir el navegador una vez.
-4. Reescribir `EditorReuseQA` para que reproduzca el orden de FL: `removeFromDesktop()` primero y borrar el editor después.
+**Eslabón sin verificar:** todo el diagnóstico depende de que un controlador WebView2 deje de ser utilizable cuando se destruye el HWND padre sin llamar antes a `Close()`. Es el comportamiento documentado y habitual, pero no se ha comprobado aquí con este binario.
+
+**Descartado en la parte web (`Web/app.js`):** el `snapshot` nativo devuelve `null` si la vista aún no está visible (`!isShowing()`). El JS lo trata bien: `poll()` ignora el resultado vacío, limpia `pollingToken` en el `finally` y el `setInterval(poll,80)` sigue vivo. `awaitingFrame` permanece en `true` hasta recibir datos y entonces envía `uiFrame`. Por tanto el JS no se queda colgado por esto. Sí depende de `requestAnimationFrame`, que no se dispara si el controlador no está visible o compuesto. Eso es coherente con una ventana en blanco, pero es consecuencia, no causa.
+
+**Arreglo recomendado (sin probar), conservando la reapertura rápida:**
+1. Mantener la vista retenida, pero tratar el fallo de `put_ParentWindow` en el `componentPeerChanged` parcheado: si falla o el controlador no responde, llamar a `closeWebView()` y recrear el navegador.
+2. Añadir el guardián de `uiFrame`: si 2–3 s después de mostrarse no ha llegado ningún cuadro, destruir y reconstruir el navegador una vez.
+3. Limitar el reintento sin fin de `createWebView` (espera creciente y máximo de intentos) y comprobar el `HRESULT` del callback.
+4. Reescribir `EditorReuseQA` para reproducir el orden de FL: `removeFromDesktop()` primero y borrar el editor después.
+5. Alternativa si lo anterior no basta: un `StingBrowser` nuevo por editor, más un WebView2 oculto y vacío por proceso con el mismo `userDataFolder` para mantener caliente el proceso del navegador. Es la opción más robusta, pero cambia más código.
 
 **Prueba rápida del usuario:** si FL queda en blanco, borra `%LOCALAPPDATA%\Radical Records\Kricker\WebView`. Si tras reiniciar FL funciona, la carpeta de datos estaba bloqueada o corrupta. Eso no demostraría la causa principal, pero sí el síntoma secundario.
 
