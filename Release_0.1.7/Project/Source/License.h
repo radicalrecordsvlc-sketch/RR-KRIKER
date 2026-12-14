@@ -11,6 +11,11 @@
 #ifndef KRICKER_BUY_URL
 #define KRICKER_BUY_URL ""
 #endif
+#if JUCE_MAC
+#define KRICKER_PLATFORM "macos"
+#else
+#define KRICKER_PLATFORM "windows"
+#endif
 #ifndef KRICKER_DEMO_DAYS
 #define KRICKER_DEMO_DAYS 7
 #endif
@@ -133,11 +138,7 @@ private:
   return r;
  }
  juce::var makePayload(const char* action, const juce::String& key) const {
-  auto* o = new juce::DynamicObject(); o->setProperty("action", action); o->setProperty("device_id", device); #if JUCE_MAC
-  o->setProperty("platform", "macos");
-#else
-  o->setProperty("platform", "windows");
-#endif o->setProperty("app_edition", "kricker");
+  auto* o = new juce::DynamicObject(); o->setProperty("action", action); o->setProperty("device_id", device); o->setProperty("platform", KRICKER_PLATFORM); o->setProperty("app_edition", "kricker");
   if (key.isNotEmpty()) o->setProperty("license_key", key); return juce::var(o);
  }
  static juce::String friendly(const juce::String& code, const juce::String& fallback) {
