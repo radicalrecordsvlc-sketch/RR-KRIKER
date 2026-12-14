@@ -1,4 +1,4 @@
-param([string]$Version='0.1.7')
+param([string]$Version='0.1.8')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $workspace=(Resolve-Path (Join-Path $root '..')).Path

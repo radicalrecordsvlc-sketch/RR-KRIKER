@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RadicalSting VERSION 0.1.7 LANGUAGES C CXX)
+project(RadicalSting VERSION 0.1.8 LANGUAGES C CXX)
 if(NOT JUCE_DIR)
  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/JUCE/CMakeLists.txt")
   set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/JUCE")

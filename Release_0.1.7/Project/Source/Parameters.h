@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstddef>
 namespace sting {
 enum Param { Cut,Res,Env,Track,Filter,Coarse1,Fine1,Wave1,Coarse2,Fine2,Wave2,Mix,Sub,SubWave,Pw,Fm,Ring,Dual,
  L1Wave,L1Dest,L1Sync,L1Reset,L1Amt,L1Rate,L1Div,L2Wave,L2Dest,L2Sync,L2Reset,L2Amt,L2Rate,L2Div,

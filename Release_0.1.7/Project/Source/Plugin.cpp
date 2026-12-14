@@ -103,6 +103,26 @@ class StingView final:public juce::Component,private juce::Timer {
     else{juce::MemoryBlock b;if(file.getSize()<1024*1024&&file.loadFileAsData(b))safe->p.setStateInformation(b.getData(),(int)b.getSize());}}
    juce::MessageManager::callAsync([safe]{if(safe)safe->chooser.reset();});});return true;
  }
+ juce::WebBrowserComponent::Options browserOptions;
+ struct Health final:juce::Timer{std::function<void()> tick;void timerCallback()override{if(tick)tick();}} health;
+ bool shownBefore=false,healthy=false;int frameBase=0,blankMs=0,rebuilds=0,totalRebuilds=0;
+ // Builds (or rebuilds) the WebView2 page. Used on first creation and by the blank-window watchdog.
+ void createBrowser(){web.reset();pageToken={};jsProbe={};networkError={};loadedURL={};
+  web=std::make_unique<StingBrowser>(browserOptions);
+  web->loaded=[this](const juce::String& url){loadedURL=url;if(!web)return;web->evaluateJavascript("JSON.stringify({href:location.href,ready:document.readyState,juce:!!window.__JUCE__,state:typeof window.STING_TEST,hidden:document.hidden,body:document.body.innerText.slice(0,200)})",[safe=juce::Component::SafePointer<StingView>(this)](auto result){if(safe)if(auto* value=result.getResult())safe->jsProbe=value->toString();});};
+  web->failed=[this](const juce::String& error){networkError=error;};
+  addAndMakeVisible(*web);web->setBounds(getLocalBounds());web->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());}
+ // FL Studio destroys the editor HWND (and the WebView2 child inside it) before our editor is deleted,
+ // so a cached controller can come back dead. If a shown page paints no frame, rebuild it (max 3 times).
+ void healthTick(){
+  if(!web||!shell||!isShowing()){shownBefore=false;healthy=false;blankMs=0;return;}
+  if(!shownBefore){shownBefore=true;healthy=false;frameBase=frames;blankMs=0;return;}
+  if(healthy)return;
+  if(frames>frameBase){healthy=true;rebuilds=0;return;}
+  blankMs+=250;const int limit=rebuilds>0?8000:(frames>0?3000:15000);
+  if(blankMs<limit||rebuilds>=3)return;
+  ++rebuilds;++totalRebuilds;createBrowser();frameBase=frames;blankMs=0;
+ }
 public:
  explicit StingView(StingProcessor& proc):p(proc){
   juce::PropertiesFile::Options pref;pref.applicationName="Sting";pref.folderName="Radical Records";pref.filenameSuffix=".settings";pref.osxLibrarySubFolder="Application Support";if(juce::SystemStats::getEnvironmentVariable("RADICAL_KRICKER_UI_DATA_DIR",{}).isNotEmpty()){uiRuntimeFolder().createDirectory();preferences=std::make_unique<juce::PropertiesFile>(uiRuntimeFolder().getChildFile("UI.settings"),pref);}else preferences=std::make_unique<juce::PropertiesFile>(pref);
@@ -129,13 +149,14 @@ public:
     else if(path=="/app.js"){data=BinaryData::app_js;size=BinaryData::app_jsSize;mime="text/javascript";}
     else if(path=="/schema.js"){data=BinaryData::schema_js;size=BinaryData::schema_jsSize;mime="text/javascript";}else return {};
     std::vector<std::byte> bytes((size_t)size);std::memcpy(bytes.data(),data,(size_t)size);return juce::WebBrowserComponent::Resource{std::move(bytes),mime};});
-  if(hasWebViewRuntime(loader)){web=std::make_unique<StingBrowser>(options);web->loaded=[this](const juce::String& url){loadedURL=url;web->evaluateJavascript("JSON.stringify({href:location.href,ready:document.readyState,juce:!!window.__JUCE__,state:typeof window.STING_TEST,hidden:document.hidden,body:document.body.innerText.slice(0,200)})",[safe=juce::Component::SafePointer<StingView>(this)](auto result){if(safe)if(auto* value=result.getResult())safe->jsProbe=value->toString();});};web->failed=[this](const juce::String& error){networkError=error;};addAndMakeVisible(*web);web->setBounds(getLocalBounds());web->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());}
+  browserOptions=options;health.tick=[this]{healthTick();};
+  if(hasWebViewRuntime(loader))createBrowser();
  }
- ~StingView()override{stopTimer();chooser.reset();}
- void attachTo(juce::AudioProcessorEditor& editor){shell=&editor;}
- void detach(){stopTimer();commitSize();chooser.reset();p.keyboard.allNotesOff(0);shell=nullptr;setVisible(false);notifyVisibility();}
+ ~StingView()override{health.stopTimer();stopTimer();chooser.reset();}
+ void attachTo(juce::AudioProcessorEditor& editor){shell=&editor;shownBefore=false;healthy=false;blankMs=0;health.startTimer(250);}
+ void detach(){health.stopTimer();stopTimer();commitSize();chooser.reset();p.keyboard.allNotesOff(0);shell=nullptr;setVisible(false);notifyVisibility();}
  void visibilityChanged()override{notifyVisibility();}
- juce::var diagnostics(){auto* d=new juce::DynamicObject();d->setProperty("pageLoads",pageLoads);d->setProperty("pageToken",pageToken);d->setProperty("snapshotRequests",snapshotRequests);d->setProperty("showing",isShowing());d->setProperty("frames",frames);d->setProperty("frameCut",frameCut);d->setProperty("url",loadedURL);d->setProperty("error",networkError);d->setProperty("probe",jsProbe);
+ juce::var diagnostics(){auto* d=new juce::DynamicObject();d->setProperty("pageLoads",pageLoads);d->setProperty("rebuilds",totalRebuilds);d->setProperty("pageToken",pageToken);d->setProperty("snapshotRequests",snapshotRequests);d->setProperty("showing",isShowing());d->setProperty("frames",frames);d->setProperty("frameCut",frameCut);d->setProperty("url",loadedURL);d->setProperty("error",networkError);d->setProperty("probe",jsProbe);
  #if JUCE_WINDOWS
   int nativeWindows=0;bool parentMatches=true;auto* target=getTopLevelComponent()->getPeer();auto visit=[&](auto&& self,juce::Component& c)->void{if(auto* handle=juce::AccessibilityHandler::getNativeChildForComponent(c)){++nativeWindows;parentMatches&=target&&IsChild((HWND)target->getNativeHandle(),(HWND)handle)!=FALSE;}for(int i=0;i<c.getNumChildComponents();++i)self(self,*c.getChildComponent(i));};visit(visit,*this);d->setProperty("nativeWindows",nativeWindows);d->setProperty("parentMatches",nativeWindows>0&&parentMatches);
  #endif

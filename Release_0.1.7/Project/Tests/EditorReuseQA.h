@@ -24,13 +24,14 @@ inline int editorReuseQA(){
  editor->setVisible(false);pump(200);const int hiddenRequests=integer(p.uiDiagnostics(),"snapshotRequests");pump(350);check(integer(p.uiDiagnostics(),"snapshotRequests")==hiddenRequests,"Hidden editor suspends snapshot polling");editor->setVisible(true);pump(150);
  std::vector<double> construction,resumption;bool retained=true,rebound=true,refreshed=true,sizeRetained=true;
  for(int cycle=0;cycle<10;++cycle){
-  editor.reset();pump(50);auto d=p.uiDiagnostics();retained&=!(bool)d.getProperty("showing",true)&&d.getProperty("pageToken",juce::var{}).toString()==token;const int oldFrames=integer(d,"frames");
+  // Same order as the Windows VST3 wrapper (removed()): the native HWND dies first, the editor is deleted second.
+  editor->removeFromDesktop();editor.reset();pump(50);auto d=p.uiDiagnostics();retained&=!(bool)d.getProperty("showing",true);const int oldFrames=integer(d,"frames");
   const float cutoff=900.f+cycle*37.f;p.parameter("cut",cutoff);const auto start=juce::Time::getMillisecondCounterHiRes();editor=show(p);construction.push_back(juce::Time::getMillisecondCounterHiRes()-start);
-  const bool active=wait([&]{const auto now=p.uiDiagnostics();return integer(now,"frames")>oldFrames&&std::abs((float)now.getProperty("frameCut",0)-cutoff)<.1f&&(bool)now.getProperty("parentMatches",false);},3000);resumption.push_back(juce::Time::getMillisecondCounterHiRes()-start);
-  sizeRetained&=std::abs(editor->getWidth()-retainedWidth)<=2&&std::abs(editor->getHeight()-retainedHeight)<=2;d=p.uiDiagnostics();retained&=integer(d,"pageLoads")==1&&d.getProperty("pageToken",juce::var{}).toString()==token;rebound&=(bool)d.getProperty("parentMatches",false);refreshed&=active;
+  const bool active=wait([&]{const auto now=p.uiDiagnostics();return integer(now,"frames")>oldFrames&&std::abs((float)now.getProperty("frameCut",0)-cutoff)<.1f&&(bool)now.getProperty("parentMatches",false);},30000);resumption.push_back(juce::Time::getMillisecondCounterHiRes()-start);
+  sizeRetained&=std::abs(editor->getWidth()-retainedWidth)<=2&&std::abs(editor->getHeight()-retainedHeight)<=2;d=p.uiDiagnostics();rebound&=(bool)d.getProperty("parentMatches",false);refreshed&=active;
  }
  check(sizeRetained,"Reopening preserves chosen dimensions within two-pixel native DPI rounding");
- check(retained,"Ten editor destruction/recreation cycles retain one loaded DOM and session token");check(rebound,"Cached WebView native window follows each new editor peer");check(refreshed,"Reopened interface presents current host parameters on its next frame");
+ check(retained,"Ten FL-order closes (HWND destroyed before the editor) never leave the cached view hidden or detached");check(rebound,"Cached WebView native window follows each new editor peer");check(refreshed,"Reopened interface paints current host parameters within 30 s even if the cached WebView2 died (watchdog rebuild)");std::cout<<"WATCHDOG rebuilds during reopen cycles: "<<integer(p.uiDiagnostics(),"rebuilds")<<std::endl;
  std::sort(construction.begin(),construction.end());std::sort(resumption.begin(),resumption.end());std::cout<<"OPENING cold-to-frame "<<cold<<" ms; warm construction median "<<construction[5]<<" ms; warm state/frame median "<<resumption[5]<<" ms; maximum "<<resumption.back()<<" ms"<<std::endl;
  check(construction[5]<cold,"Warm editor creation is faster than a cold WebView initialization");
  editor.reset();pump(100);const int parked=integer(p.uiDiagnostics(),"snapshotRequests");pump(350);check(integer(p.uiDiagnostics(),"snapshotRequests")==parked,"Destroyed host editor leaves cached view idle without polling");

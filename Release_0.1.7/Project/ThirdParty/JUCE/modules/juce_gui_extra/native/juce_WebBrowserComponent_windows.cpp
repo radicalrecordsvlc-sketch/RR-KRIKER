@@ -618,6 +618,8 @@ public:
                     {
                         controllerParent = parent;
                         webViewController->NotifyParentWindowPositionChanged();
+                        // Re-assert visibility after the reparent so the compositor restarts.
+                        setControlVisible (owner.isShowing());
                     }
                 }
             }
@@ -1080,7 +1082,11 @@ private:
                         if (weakThis != nullptr)
                         {
                             SetThreadDpiAwarenessContext (contextBeforeWebViewCreation);
-                            weakThis->triggerAsyncUpdate();
+                            // Radical Kricker: a failed creation used to re-trigger createWebView()
+                            // endlessly. On failure we stop here; the host component rebuilds the
+                            // browser from its own watchdog instead.
+                            if (controller != nullptr)
+                                weakThis->triggerAsyncUpdate();
                             webView2ConstructionHelper.webView2BeingCreated = nullptr;
 
                             if (controller != nullptr)

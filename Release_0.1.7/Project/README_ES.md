@@ -1,4 +1,4 @@
-# RADICAL KRICKER 0.1.7
+# RADICAL KRICKER 0.1.8
 
 Sintetizador VST3 para Windows x64 de Radical Records, inspirado en la arquitectura y organización del Wasp clásico de Image-Line. Motor C++ con JUCE, interfaz HTML y Canvas 2D dentro de WebView2. Implementación independiente: **no se ha demostrado identidad sonora con Wasp**. No contiene sus binarios, gráficos ni presets originales.
 
@@ -93,3 +93,11 @@ El audio no cambia respecto a 0.1.6: Engine.h, Parameters.h y FactoryPresets.h s
 Se usa un perfil local de WebView2 en `%LOCALAPPDATA%/Radical Records/Kricker/WebView`. Las preferencias de tamaño conservan su ubicación histórica para recuperar la elección anterior. Las pruebas gráficas usan su propio perfil dentro de QA y no modifican las preferencias del usuario.
 
 Se incluye una copia privada de JUCE con un ajuste para que el controlador WebView2 siga el cambio de ventana padre y mantenga su HWND. Los fuentes usados por los demás plugins de Radical Records no se han modificado. Detalles y fuentes oficiales en Docs/INTERFAZ_0_1_7_ES.md.
+
+## 0.1.8 — ventana en blanco al reabrir en FL Studio
+- En el VST3 de Windows, JUCE destruye la ventana del editor antes de borrar el editor. El WebView2 guardado en caché podía volver «muerto» y quedarse en blanco.
+- Nuevo vigilante: si una interfaz visible no pinta ningún cuadro en 3 s (15 s en la primera apertura), se reconstruye la página (máximo 3 intentos). La reapertura rápida se conserva cuando el WebView2 sigue sano.
+- Corregido un bucle de reintentos sin fin en `createWebView` cuando fallaba la creación, y se reafirma la visibilidad tras reenlazar la ventana.
+- `Parameters.h` incluye `<cstddef>` para compilar con GCC/Clang.
+- La prueba `EditorReuse` ahora cierra en el orden de FL (ventana nativa primero). El motor de audio no cambia.
+- Sin verificar en FL Studio 26 en el momento de escribir esto.
