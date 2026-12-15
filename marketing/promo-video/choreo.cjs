@@ -82,9 +82,12 @@ for(const c of cursor)if(c.click&&!c.silent)fx.push({t:c.t,type:'click'});
 for(let s of [2,6,10,14,18,22,26])fx.push({t:bar(s)-0.45,type:'whoosh'});
 fx.push({t:0,type:'riser',d:bar(1)},{t:bar(16),type:'riser',d:bar(2)});
 // KICK: the user's sample (samples/kick.wav) on every beat from the first section to the outro,
-// with short breaks before the filter drop and the second riser; one last hit on the outro note
+// one last hit on the outro note
+// DRUM FILL: the user's one-bar fill (samples/fill.wav) replaces the kick in the bars before the second, third and outro drops
+const fillBars=[9,17,25];
 for(let b=bar(2);b<bar(26)-1e-6;b+=B){const beat=Math.round((b-bar(2))/B);const barNo=2+Math.floor(beat/4),inBar=beat%4;
- if((barNo===9&&inBar>=2)||(barNo===17&&inBar>=2))continue;drums.push({t:b,type:'kicksample',v:inBar===0?1:.94});}
+ if(fillBars.includes(barNo))continue;drums.push({t:b,type:'kicksample',v:inBar===0?1:.94});}
+for(const f of fillBars)drums.push({t:bar(f),type:'fillsample',v:1.25});
 drums.push({t:bar(26),type:'kicksample',v:1});
 const keyboardNotes=notes.filter(n=>n.t>=bar(22)&&n.t<bar(26));
 module.exports={bass,bends,BPM,B,BAR,bar,FPS,DURATION,specs,presets,notes,presetAt,ramps,drums,fx,cursor,captions,camera,keyboardNotes};

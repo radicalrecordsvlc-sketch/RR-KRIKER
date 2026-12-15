@@ -46,7 +46,7 @@ int main(int argc,char** argv){
    m<<(first?"":",")<<"["<<pl<<","<<pr<<",[";first=false;for(int i=0;i<256;i++){const size_t idx=c>=512?c-512+(size_t)i*2:0;m<<(i?",":"")<<(std::round(sL[idx]*1000)/1000);}m<<"]]";}
   m<<"]";}
  // user kick sample: RIFF WAV, PCM 16/24/32 or float 32, mono or stereo; resampled linearly to SR
- auto loadWav=[&](const std::string& file,std::vector<float>& outL,std::vector<float>& outR){std::ifstream f(file,std::ios::binary);if(!f)return false;
+ auto loadWav=[&](const std::string& file,std::vector<float>& outL,std::vector<float>& outR,double fit=0){std::ifstream f(file,std::ios::binary);if(!f)return false;
   std::vector<unsigned char> d((std::istreambuf_iterator<char>(f)),{});if(d.size()<12||std::memcmp(d.data(),"RIFF",4)||std::memcmp(d.data()+8,"WAVE",4))return false;
   auto u16=[&](size_t o){return (unsigned)(d[o]|d[o+1]<<8);};auto u32=[&](size_t o){return (unsigned)(d[o]|d[o+1]<<8|d[o+2]<<16|(unsigned)d[o+3]<<24);};
   unsigned fmt=0,ch=0,rate=0,bits=0;size_t pos=12,dataOff=0,dataLen=0;
@@ -55,12 +55,17 @@ int main(int argc,char** argv){
   if(!dataOff||!ch||!rate||(fmt!=1&&fmt!=3))return false;const size_t bps=bits/8,frames=dataLen/(bps*ch);std::vector<float> l(frames),r(frames);
   auto smp=[&](size_t o)->float{if(fmt==3&&bits==32){float v;std::memcpy(&v,&d[o],4);return v;}if(bits==16)return (int16_t)u16(o)/32768.f;if(bits==24){int v=(int)(d[o]|d[o+1]<<8|d[o+2]<<16);if(v&0x800000)v-=0x1000000;return v/8388608.f;}if(bits==32)return (int32_t)u32(o)/2147483648.f;return 0.f;};
   for(size_t i=0;i<frames;i++){const size_t o=dataOff+i*bps*ch;l[i]=smp(o);r[i]=ch>1?smp(o+bps):l[i];}
-  const double ratio=rate/SR;const size_t n=(size_t)(frames/ratio);outL.resize(n);outR.resize(n);
+  const size_t n=fit>0?(size_t)(fit*SR):(size_t)(frames/(rate/SR));const double ratio=(double)frames/n;outL.resize(n);outR.resize(n);
   for(size_t i=0;i<n;i++){const double p=i*ratio;const size_t k=(size_t)p;const double fr=p-k;const size_t k2=std::min(k+1,frames-1);outL[i]=(float)(l[k]*(1-fr)+l[k2]*fr);outR[i]=(float)(r[k]*(1-fr)+r[k2]*fr);}
   return true;};
  std::mt19937 rng(7);std::uniform_real_distribution<float> U(-1,1);
  std::vector<float> kL,kR;const bool haveKick=loadWav("samples/kick.wav",kL,kR);if(!haveKick)std::printf("samples/kick.wav not found: kick skipped\n");
  std::vector<float> dR(total),duck(total,1.f);
+ // user drum fill: one bar long at 160 BPM (stretched from ~157.5), dropped into the kick breaks
+ { std::vector<float> fL,fR;double barLen=0;for(auto& x:ev)if(x.kind=='D'&&x.s=="fillsample"){barLen=4*60.0/160;break;}
+  if(barLen>0&&loadWav("samples/fill.wav",fL,fR,barLen)){for(auto& x:ev){if(x.kind!='D'||x.s!="fillsample")continue;const size_t s0=(size_t)(x.t*SR);const size_t fade=(size_t)(0.004*SR);
+    for(size_t i=0;i<fL.size()&&s0+i<total;i++){const float a=(float)x.b*(i+fade>fL.size()?(float)(fL.size()-i)/fade:1.f);dL[s0+i]+=fL[i]*a;dR[s0+i]+=fR[i]*a;}}}
+  else if(barLen>0)std::printf("samples/fill.wav not found: fill skipped\n");}
  { std::vector<double> kt;for(auto& x:ev)if(x.kind=='D'&&x.s=="kicksample")kt.push_back(x.t);std::sort(kt.begin(),kt.end());
   for(size_t j=0;haveKick&&j<kt.size();j++){const size_t s0=(size_t)(kt[j]*SR);double vel=1;for(auto& x:ev)if(x.kind=='D'&&x.s=="kicksample"&&std::fabs(x.t-kt[j])<1e-6)vel=x.b;
    // each hit is choked 4 ms before the next one (a beat at 160 BPM is shorter than the sample), with a 4 ms fade
