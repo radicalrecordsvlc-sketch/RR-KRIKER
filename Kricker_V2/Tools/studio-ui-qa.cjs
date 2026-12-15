@@ -1,0 +1,252 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
+const root=path.resolve(__dirname,'..'),errors=[];let failures=0;
+const server=http.createServer((req,res)=>{const file=path.resolve(root,'Web','.'+(req.url==='/'?'/index.html':req.url));if(!file.startsWith(path.join(root,'Web')+path.sep)){res.writeHead(403);return res.end()}fs.readFile(file,(e,data)=>{if(e){res.writeHead(404);return res.end()}res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css'})[path.extname(file)]||'application/octet-stream');res.end(data)})});
+(async()=>{await new Promise(r=>server.listen(9879,'127.0.0.1',r));const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});const page=await browser.newPage({viewport:{width:1360,height:960}});page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:9879');
+
+ page.setDefaultTimeout(4500);
+ const fxLibrary=page.locator('#fx-library-dialog');
+ const openLibrary=async(group='Effects')=>{
+  if(!await fxLibrary.isVisible())await page.locator('#rack-add').click();
+  await fxLibrary.getByRole('button',{name:group,exact:true}).click();
+ };
+ const addEffect=async(name,group='Effects')=>{
+  await openLibrary(group);await fxLibrary.getByRole('button',{name,exact:true}).click();
+ };
+ const moduleMenu=async(bank)=>{
+  const details=page.locator('.fx-module-card[data-slot="'+bank+'"] .module-more');
+  if(await details.getAttribute('open')===null)await details.locator('summary').click();
+ };
+ const rackOption=async(id)=>{
+  if(await page.locator('.rack-menu').getAttribute('open')===null)await page.locator('.rack-menu>summary').click();
+  await page.locator('#'+id).click();
+ };
+ const test=async(name,fn)=>{try{await fn();console.log('PASS '+name)}catch(e){++failures;console.log('FAIL '+name+': '+e.message)}};
+ await test('1870 host parameters; Synth, Mixer, FX and Pito Lab have independent workspaces',async()=>{assert.equal(await page.evaluate(()=>STING_TEST.schema.length),1870);assert.equal(await page.locator('[data-workspace]').count(),4);for(const id of ['random-open','osc1','filter-knobs','osc1-v2-knobs'])assert.equal(await page.locator('#synth-page #'+id).count(),1);assert.equal(await page.locator('#synth-editor #motion-page, #synth-editor #matrix-page').count(),2);await page.screenshot({path:path.join(root,'QA/V2_SYNTH_UNIFIED.png')})});
+ await test('Independent LFO drawings and Motion retain their controls',async()=>{await page.locator('[data-synth-editor=motion]').click();await page.locator('#pattern-source').selectOption('l1');await page.locator('[data-pattern=rise]').click();await page.locator('[data-toggle=l1Custom]').click();await page.locator('#pattern-source').selectOption('l2');await page.locator('[data-pattern=fall]').click();await page.locator('[data-toggle=l2Custom]').click();assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.l1Step0,STING_TEST.state.l1Step15,STING_TEST.state.l2Step0,STING_TEST.state.l2Step15]),[-1,1,1,-1]);await page.locator('#pattern-source').selectOption('motion');await page.screenshot({path:path.join(root,'QA/V2_MODULATION_UNIFIED.png')});await page.locator('#synth-editor .synth-editor-top button').click()});
+ await test('Randomize generates Newstyle from Init with one click',async()=>{
+  const keys=['l1Step3','wt1StudioBank','fm1Source','fm1NoiseColorBank','slot0Mix'];
+  const snapshot=()=>page.evaluate(ids=>ids.map(id=>STING_TEST.state[id]),keys);
+  const before=await snapshot();
+  await page.locator('#random-open').click();
+  const after=await snapshot();
+  for(let i=0;i<4;i++)assert.notEqual(after[i],before[i]);
+  assert.equal(after[4],before[4]);
+  assert.ok(await page.locator('#random-open').getAttribute('data-variation'));
+  await page.locator('#random-config').click();await page.locator('#random-undo').click();
+  assert.deepEqual(await snapshot(),before);await page.locator('#random-close').click();
+ });
+ await test('Randomizer is inside Synth and undo preserves volume and glide',async()=>{const before=await page.evaluate(()=>JSON.parse(JSON.stringify(STING_TEST.state)));await page.locator('#random-config').click();await page.locator('#random-go').click();assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.volume,STING_TEST.state.glide]),[before.volume,before.glide]);await page.locator('#random-undo').click();assert.equal(await page.evaluate(()=>STING_TEST.state.coarse1),before.coarse1);await page.screenshot({path:path.join(root,'QA/V2_RANDOMIZE.png')});await page.locator('#random-close').click()});
+ await test('FX cards have static badges and repeated modules can be stacked',async()=>{await page.locator('[data-workspace=fx]').click();for(const name of ['CHORUS','REVERB','PITCH SHIFT','GLITCH','REVERB'])await addEffect(name);assert.equal(await page.locator('.fx-module-card .fx-module-badge').count(),5);assert.deepEqual(await page.evaluate(()=>[0,1,2,3,4].map(i=>STING_TEST.state['slot'+i+'Type'])),[5,3,9,10,3]);await page.screenshot({path:path.join(root,'QA/V2_FX_VISUAL_CARDS.png')})});
+ await test('Static effect artwork cannot change audio controls',async()=>{const before=await page.evaluate(()=>[STING_TEST.state.slot0P1,STING_TEST.state.slot0P2]);const canvas=page.locator('.fx-module-card').first().locator('.fx-static-figure'),r=await canvas.boundingBox();await page.mouse.move(r.x+r.width*.7,r.y+r.height*.2);await page.mouse.down();await page.mouse.up();assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.slot0P1,STING_TEST.state.slot0P2]),before)});
+ await test('Complete cards and modulation belong to Synth matrix',async()=>{const card=page.locator('.fx-module-card').first();assert.equal(await card.locator('[data-knob]').count(),10);assert.equal(await page.locator('.fx-local-editor').count(),0);await page.screenshot({path:path.join(root,'QA/V2_FX_VISUAL_CARDS.png')})});
+ await test('Moving, bypassing, removing and undo retain instance parameters',async()=>{await moduleMenu(0);await page.getByRole('button',{name:'Move FX slot 1 down',exact:true}).click();assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.rackOrder0,STING_TEST.state.rackOrder1,STING_TEST.state.slot0DrawOn]),[1,0,0]);await page.getByRole('button',{name:'Bypass FX slot 1',exact:true}).click();assert.equal(await page.evaluate(()=>STING_TEST.state.slot0On),0);await moduleMenu(0);await page.getByRole('button',{name:'Remove FX slot 1',exact:true}).click();assert.equal(await page.evaluate(()=>STING_TEST.state.slot0Type),0);await rackOption('rack-undo');assert.equal(await page.evaluate(()=>STING_TEST.state.slot0Type),5)});
+ await test('Matrix is inside Synth and routes macros to FX pitch shift',async()=>{await page.locator('[data-workspace=synth]').click();await page.locator('[data-synth-editor=matrix]').click();await page.locator('[data-select=route0Source]').selectOption('7');await page.locator('[data-select=route0Dest]').selectOption('17');await page.locator('[data-range=route0Amount]').fill('0.5');await page.locator('[data-range=route0Amount]').dispatchEvent('input');assert.equal(await page.evaluate(()=>STING_TEST.state.route0Amount),.5);await page.screenshot({path:path.join(root,'QA/V2_MATRIX_UNIFIED.png')});await page.locator('#synth-editor .synth-editor-top button').click()});
+ await test('Randomize cannot touch FX, even with malicious targets; undo preserves subsequent FX edits',async()=>{const before=await page.evaluate(()=>{const plan=KRICKER_RANDOM.plan;plan.keepGesture=false;plan.amount=1;for(const s of STING_TEST.schema)plan.targets[s.id]={enabled:true,locked:false,min:s.min,max:s.max,amount:1};KRICKER_RANDOM.setPlan(plan);return Object.fromEntries(STING_TEST.schema.filter(s=>!SynthRandom.allowed(s.id)).map(s=>[s.id,STING_TEST.state[s.id]]))});await page.locator('#random-open').click();const after=await page.evaluate(()=>Object.fromEntries(STING_TEST.schema.filter(s=>!SynthRandom.allowed(s.id)).map(s=>[s.id,STING_TEST.state[s.id]])));assert.deepEqual(after,before);await page.evaluate(()=>STING_TEST.discrete('slot0Mix',.413));await page.locator('#random-config').click();await page.locator('#random-undo').click();assert.ok(Math.abs(await page.evaluate(()=>STING_TEST.state.slot0Mix)-.413)<1e-10);assert.ok(await page.evaluate(()=>Object.keys(KRICKER_RANDOM.plan.targets).every(id=>SynthRandom.allowed(id))));await page.locator('#random-advanced>summary').click();await page.locator('.random-target').first().waitFor({state:'visible'});assert.equal(await page.locator('.random-target[data-target=slot0Mix]').count(),0);await page.screenshot({path:path.join(root,'QA/V2_RANDOMIZE_ADVANCED.png')});await page.locator('#random-close').click()});
+ await test('Pitch gestures edit only LFO and leave FX untouched',async()=>{const before=await page.evaluate(()=>[STING_TEST.state.slot0Type,STING_TEST.state.slot0Mix]);await page.locator('[data-synth-editor=motion]').click();await page.locator('#pitch-gestures').getByRole('button',{name:'Caída',exact:true}).click();assert.equal(await page.evaluate(()=>STING_TEST.state.l1Dest),0);assert.equal(await page.evaluate(()=>STING_TEST.state.l1Custom),1);assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.slot0Type,STING_TEST.state.slot0Mix]),before);await page.locator('#pitch-gestures').getByRole('button',{name:'UNDO',exact:true}).click();await page.locator('#synth-editor .synth-editor-top button').click()});
+ await test('Add FX from Synth and edit an EQ band on the rack graph',async()=>{await page.locator('#synth-quick-fx summary').click();await page.locator('#synth-quick-fx select').selectOption('13');await page.locator('#synth-quick-fx').getByRole('button',{name:'ADD TO RACK'}).click();await page.locator('#synth-quick-fx').getByRole('button',{name:'OPEN RACK'}).click();const card=page.locator('.fx-module-card').filter({hasText:'EQUALIZER'});const graph=card.locator('.fx-parameter-graph');await graph.scrollIntoViewIfNeeded();const box=await graph.boundingBox(),bank=await card.getAttribute('data-slot');await page.mouse.move(box.x+box.width*.68,box.y+box.height*.52);await page.mouse.down();await page.mouse.move(box.x+box.width*.71,box.y+box.height*.25,{steps:5});await page.mouse.up();assert.ok(await page.evaluate(i=>Math.abs(STING_TEST.state['slot'+i+'P4']-.5)>.1,bank));await page.screenshot({path:path.join(root,'QA/KRICKER_EQ_EDITOR.png')});await page.locator('[data-workspace=synth]').click()});
+ await test('Motion Lab generates by family and seed without changing FX or a locked layer',async()=>{
+  await page.locator('[data-workspace=pito]').click();
+  await page.getByLabel('Familia de pito',{exact:true}).selectOption('7');
+  await page.getByLabel('Semilla del Motion Lab',{exact:true}).fill('312');
+  await page.getByLabel('FM Motion Lab',{exact:true}).uncheck();
+  const before=await page.evaluate(()=>[STING_TEST.state.fm1Amount,STING_TEST.state.slot0Mix]);
+  await page.getByRole('button',{name:'GENERAR PITO',exact:true}).click();
+  assert.ok((await page.locator('.pito-family').textContent()).includes('Bucle goma'));
+  assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.fm1Amount,STING_TEST.state.slot0Mix]),before);
+  await page.screenshot({path:path.join(root,'QA/KRICKER_MOTION_23.png')});
+ });
+ await test('Pito Lab combines gestures without rewriting FX',async()=>{
+  const previous=await page.evaluate(()=>[STING_TEST.state.slot0Type,STING_TEST.state.slot0Mix]);
+  await page.locator('[data-workspace=pito]').click();await page.getByLabel('Gesture A').selectOption('1');await page.getByLabel('Gesture B').selectOption('2');
+  await page.getByLabel('Gesture morph').fill('0.4');await page.locator('#pito-lab').getByRole('button',{name:'APLICAR A LFO 1',exact:true}).click();
+  const result=await page.evaluate(()=>[STING_TEST.state.l1Custom,STING_TEST.state.l1Step0,STING_TEST.state.slot0Type,STING_TEST.state.slot0Mix]);
+  assert.equal(result[0],1);assert.ok(result[1]>.8&&result[1]<1);assert.deepEqual(result.slice(2),previous);
+  await page.getByRole('button',{name:'CAPTURAR A',exact:true}).click();
+  const graph=page.locator('.pito-preview');const area=await graph.boundingBox();
+  await page.mouse.click(area.x+area.width*.25,area.y+area.height*.7);
+  await page.getByRole('button',{name:'APLICAR A LFO 1',exact:true}).click();
+  assert.ok(await page.evaluate(()=>STING_TEST.state.l1Step4<-.5));
+  await page.screenshot({path:path.join(root,'QA/KRICKER_PITO_LAB.png')});
+  await page.getByRole('button',{name:'CARGAR A',exact:true}).click();
+  assert.ok(await page.evaluate(()=>STING_TEST.state.l1Step4>0));
+  await page.locator('[data-workspace=synth]').click();
+ });
+ await test('Macros and LFO patch directly into real synth and FX targets',async()=>{
+  const strip=page.locator('#synth-page .mod-strip');await strip.getByRole('button',{name:'Macro 1',exact:true}).click();
+  await page.locator('#synth-page [data-knob=res] input').evaluate(node=>node.scrollIntoView({block:'center'}));await page.locator('#synth-page [data-knob=res] input').click();
+  let bank=await page.evaluate(()=>Array.from({length:12},(_,i)=>i).find(i=>STING_TEST.state['route'+i+'Extended']===0));
+  assert.equal(await page.evaluate(i=>STING_TEST.state['route'+i+'Source'],bank),7);
+  await page.locator('#synth-page [data-knob=res] .mod-link').click();await page.getByLabel('Macro 1 modulation depth').fill('-0.4');
+  await page.locator('#routing-depth').getByRole('button',{name:'CERRAR',exact:true}).click();
+  assert.ok(Math.abs(await page.evaluate(i=>STING_TEST.state['route'+i+'Amount'],bank)+.4)<1e-8);
+  assert.ok(await page.locator('#synth-page [data-knob=res] canvas').evaluate(c=>Number(c.dataset.modUp||0)+Number(c.dataset.modDown||0)>0));
+  await page.locator('[data-workspace=fx]').click();await page.locator('.rack-menu>summary').click();await page.locator('.rack-menu').getByRole('button',{name:'Modulación',exact:true}).click();await page.locator('#fx-page .mod-strip').getByRole('button',{name:'LFO1',exact:true}).click();
+  await page.locator('.fx-module-card[data-slot="0"] [data-knob=slot0Mix] input').click();
+  const fxRoute=await page.evaluate(()=>Array.from({length:12},(_,i)=>i).find(i=>STING_TEST.state['route'+i+'Source']===1&&STING_TEST.state['route'+i+'FxTarget']===8));
+  assert.notEqual(fxRoute,undefined);
+  await moduleMenu(0);await page.getByRole('button',{name:'Remove FX slot 1',exact:true}).click();
+  assert.equal(await page.evaluate(i=>STING_TEST.state['route'+i+'Source'],fxRoute),0);
+  await rackOption('rack-undo');
+  assert.equal(await page.evaluate(i=>STING_TEST.state['route'+i+'Source'],fxRoute),1);
+  await page.locator('[data-workspace=synth]').click();
+ });
+ await test('New wavetable selected and edited from the oscillator display',async()=>{
+  await page.getByLabel('Oscillator 1 wavetable bank').selectOption('4');
+  const wave=page.locator('.wt-stack-view').first(),box=await wave.boundingBox();
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.65);await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.72,box.y+box.height*.19,{steps:5});await page.mouse.up();
+  const [bank,mode,morph,warp]=await page.evaluate(()=>[STING_TEST.state.wt1ExtraBank,STING_TEST.state.wt1,STING_TEST.state.wt1Pos,STING_TEST.state.wt1Warp]);
+  assert.equal(bank,2);assert.equal(mode,1);assert.ok(morph>.6&&warp>.5);
+  await page.screenshot({path:path.join(root,'QA/KRICKER_SYNTH_DECK.png')});
+ });
+ await test('Sample waveform trim, root, loop and reverse work without hiding the second oscillator',async()=>{
+  await page.getByLabel('Oscillator 1 source').selectOption({label:'Sampler'});
+  await page.evaluate(()=>window.receiveOscSamples({revision:1,slots:[{name:'Radical sample.wav',seconds:1,peaks:Array.from({length:128},(_,n)=>Math.abs(Math.sin(n*.43))*Math.exp(-n/105))},{}]}));
+  assert.equal(await page.getByLabel('Load sample for oscillator 1').isVisible(),true);
+  assert.equal(await page.locator('[data-knob=osc1Root]').isVisible(),true);
+  assert.equal(await page.getByLabel('Oscillator 2 source').isVisible(),true);
+  await page.locator('[data-sample-toggle=osc1Loop]').click();await page.locator('[data-sample-toggle=osc1Reverse]').click();
+  const wave=page.locator('.wt-stack-view').first(),box=await wave.boundingBox();
+  await page.mouse.click(box.x+box.width*.18,box.y+box.height*.52);
+  await page.mouse.click(box.x+box.width*.84,box.y+box.height*.52);
+  const state=await page.evaluate(()=>['Sample','Loop','Reverse','Start','End'].map(k=>STING_TEST.state['osc1'+k]));
+  assert.deepEqual(state.slice(0,3),[1,1,1]);
+  assert.ok(Math.abs(state[3]-.18)<.02&&Math.abs(state[4]-.84)<.02);
+  await page.screenshot({path:path.join(root,'QA/KRICKER_SAMPLE_EDITOR.png')});
+ });
+
+ await test('Synth shows the filter on the right and draws independent 64-point LFO curves',async()=>{
+  const osc=await page.locator('.oscillators').boundingBox(),filter=await page.locator('#synth-page .filter').boundingBox();
+  assert.ok(filter.x>=osc.x+osc.width);
+  const surface=page.locator('#lfo-workbench canvas'),box=await surface.boundingBox();
+  assert.ok(box.width>480&&box.height>96);
+  await page.locator('#lfo-workbench').getByRole('button',{name:'LFO 1',exact:true}).click();
+  await page.mouse.move(box.x+box.width*.125,box.y+box.height*.16);await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.66,box.y+box.height*.88,{steps:10});await page.mouse.up();
+  const drawn=await page.evaluate(()=>[STING_TEST.state.l1HiRes,STING_TEST.state.l1Point8,STING_TEST.state.l1Point40,STING_TEST.state.l2HiRes]);
+  assert.equal(drawn[0],1);assert.ok(drawn[1]>.6&&drawn[2]<-.55);assert.equal(drawn[3],0);
+  await page.getByRole('button',{name:'ENV LFO',exact:true}).click();
+  assert.equal(await page.evaluate(()=>STING_TEST.state.l1OneShot),1);
+  await page.getByLabel('Presets Filter 1').selectOption({label:'Pito estrecho'});
+  assert.equal(await page.evaluate(()=>STING_TEST.state.cut),2470);
+  await page.getByLabel('Oscillator 1 source').selectOption({label:'Wavetable'});
+  await page.getByLabel('Oscillator 1 wavetable bank').selectOption('4');
+  await page.getByRole('button',{name:'Next oscillator 2 bank',exact:true}).click();
+  await page.getByLabel('Oscillator 2 wavetable bank').selectOption('3');
+  await page.screenshot({path:path.join(root,'QA/KRICKER_SYNTH_DECK.png')});
+ });
+
+ await test('LFO modifiers, one-click frames and shaping knobs are immediately accessible',async()=>{
+  await page.getByLabel('Herramienta LFO',{exact:true}).selectOption({label:'Nodos'});
+  await page.getByLabel('Dirección LFO',{exact:true}).selectOption('2');
+  await page.getByLabel('Efecto de curva LFO',{exact:true}).selectOption('1');
+  await page.getByLabel('SUAVIZAR LFO',{exact:true}).fill('0.45');
+  assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.l1Direction,STING_TEST.state.l1Effect,STING_TEST.state.l1Smooth]),[2,1,.45]);
+  await page.getByRole('button',{name:'Reiniciar ciclo LFO',exact:true}).click();
+  assert.ok(await page.locator('#amp [data-knob=ampHold]').isVisible());
+  assert.ok(await page.locator('.synth-noise [data-knob=noiseDrive]').isVisible());
+  await page.getByLabel('Oscillator 1 wavetable bank').selectOption('2');
+  await page.getByRole('button',{name:'Frame 8 OSC 1',exact:true}).click();
+  assert.equal(await page.evaluate(()=>STING_TEST.state.wt1Pos),1);
+  await page.getByLabel('Oscillator 1 wavetable bank').selectOption('-1');
+  await page.screenshot({path:path.join(root,'QA/KRICKER_SYNTH_23.png')});
+ });
+ await test('Filter 2 performs live routing in the Synth',async()=>{
+  await page.getByRole('button',{name:'Mostrar filtro 2',exact:true}).click();
+  await page.getByLabel('Tipo filtro 2 Synth',{exact:true}).selectOption('5');
+  await page.locator('.f2-source-buttons').getByRole('button',{name:'OSC 2',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.mixF2Mode,STING_TEST.state.mixOsc2Route,STING_TEST.state.mixerOn]),[5,5,1]);
+  await page.getByLabel('Curva filtro 2',{exact:true}).press('ArrowLeft');
+  assert.ok(await page.evaluate(()=>STING_TEST.state.mixF2Cut<8000));
+  await page.getByRole('button',{name:'Mostrar filtro 1',exact:true}).click();
+ });
+ await test('Four drawable LFOs, compact envelopes and drawn oscillator cycle',async()=>{
+  await page.locator('#lfo-workbench').getByRole('button',{name:'LFO 4',exact:true}).click();
+  const surface=page.locator('#lfo-workbench canvas'),box=await surface.boundingBox();
+  await page.mouse.click(box.x+box.width*.5,box.y+box.height*.15);
+  assert.ok(await page.evaluate(()=>STING_TEST.state.l4Custom===1&&STING_TEST.state.l4Point32>.5));
+  await page.getByRole('button',{name:'ENVOLVENTES',exact:true}).click();
+  await page.locator('.envelope-dialog').getByRole('button',{name:'FILTER',exact:true}).click();
+  assert.equal(await page.locator('.envelope-dialog #filter-env-canvas').isVisible(),true);
+  await page.locator('.envelope-dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.getByRole('button',{name:'Dibujar onda OSC 1',exact:true}).click();
+  await page.getByLabel('Forma inicial',{exact:true}).selectOption({label:'Seno'});
+  await page.getByLabel('Transformación de onda',{exact:true}).selectOption({label:'Bend'});
+  await page.getByRole('button',{name:'Transformar dibujo',exact:true}).click();
+  await page.getByRole('button',{name:'FORMA B',exact:true}).click();
+  await page.getByLabel('Forma inicial',{exact:true}).selectOption({label:'Diente ácido'});
+  await page.getByRole('button',{name:'FORMA A',exact:true}).click();
+  await page.getByRole('button',{name:'Aplicar onda',exact:true}).click();
+  const drawn=await page.evaluate(()=>[STING_TEST.state.osc1DrawOn,STING_TEST.state.osc1DrawBOn,
+   STING_TEST.state.osc1DrawPoint12,STING_TEST.state.osc1DrawB12]);
+  assert.deepEqual(drawn.slice(0,2),[1,1]);assert.notEqual(drawn[2],drawn[3]);
+  await page.screenshot({path:path.join(root,'QA/KRICKER_WAVE_DRAW.png')});
+  await page.locator('.wave-draw-dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.getByRole('button',{name:'Abrir OSC 3',exact:true}).click();
+  await page.getByLabel('Modo OSC 3').selectOption({label:'Table'});
+  assert.equal(await page.evaluate(()=>STING_TEST.state.extraOscShape),3);
+  await page.locator('.wave-draw-dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.locator('#lfo-workbench').getByRole('button',{name:'LFO 1',exact:true}).click();
+ });
+
+ await test('LFO 10 assigns a playable route and extended FM choices stay independent',async()=>{
+  await page.getByLabel('FM noise 1',{exact:true}).selectOption({label:'Metal'});
+  await page.getByLabel('FM noise 2',{exact:true}).selectOption({label:'Velvet'});
+  assert.deepEqual(await page.evaluate(()=>[STING_TEST.state.fm1NoiseColorBank,STING_TEST.state.fm2NoiseColorBank]),[7,4]);
+  await page.locator('#lfo-workbench').getByRole('button',{name:'LFO 10',exact:true}).click();
+  await page.getByRole('button',{name:'Asignar el LFO activo'}).click();
+  await page.locator('#synth-page .filter [data-knob=env] input').click();
+  assert.ok(await page.evaluate(()=>Array.from({length:12},(_,i)=>i).some(i=>STING_TEST.state['route'+i+'WideLfo']===6&&STING_TEST.state['route'+i+'DetailTarget']===5)));
+  await page.evaluate(()=>window.receiveLfoPositions(Array(10).fill(.25)));
+  assert.equal(await page.locator('.lfo-playhead').isVisible(),true);
+  await page.locator('#response').focus();
+  const prior=await page.evaluate(()=>STING_TEST.state.cut);await page.locator('#response').press('ArrowRight');
+  assert.ok(await page.evaluate(previous=>STING_TEST.state.cut>previous,prior));
+  await page.screenshot({path:path.join(root,'QA/KRICKER_TONE_MOD.png')});
+  await page.locator('#lfo-workbench').getByRole('button',{name:'LFO 1',exact:true}).click();
+ });
+ await test('Mixer routes independent channels with the shared LFO surface under the console',async()=>{
+  await page.locator('[data-workspace=mixer]').click();
+  assert.equal(await page.locator('#mixer-page .console-strip:visible').count(),11);
+  assert.equal(await page.locator('#mixer-page #lfo-workbench:visible').count(),1);
+  
+  await page.getByRole('combobox',{name:'OSC 1 routing',exact:true}).selectOption('6');
+  await page.getByRole('combobox',{name:'SUB routing',exact:true}).selectOption('3');
+  await page.getByRole('combobox',{name:'FILTER 1 routing',exact:true}).selectOption('1');
+  await page.getByRole('combobox',{name:'FILTER 2 routing',exact:true}).selectOption('2');
+  await page.getByRole('combobox',{name:'BUS B output',exact:true}).selectOption('1');
+  await page.locator('#mixer-page .mod-strip').getByRole('button',{name:'LFO1',exact:true}).click();
+  await page.locator('#mixer-page [data-knob=mixF2Cut] input').click();
+  assert.ok(await page.evaluate(()=>Array.from({length:12},(_,i)=>i).some(i=>STING_TEST.state['route'+i+'MixerTarget']===0&&STING_TEST.state['route'+i+'Source']===1)));
+  assert.deepEqual(await page.evaluate(()=>['mixerOn','mixOsc1Route','mixSubRoute','mixF1Route','mixF2Route','mixBusBRoute'].map(id=>STING_TEST.state[id])),[1,6,3,1,2,1]);
+  await page.evaluate(()=>window.receiveMixerLevels(Array.from({length:11},(_,i)=>[.13+i*.028,.19+i*.019])));
+  await page.screenshot({path:path.join(root,'QA/KRICKER_MIXER.png')});
+  await page.locator('.lfo-tools>summary').click();await page.getByRole('button',{name:'Destinos y ajustes',exact:true}).click();
+  assert.equal(await page.locator('#synth-editor').isVisible(),true);
+  await page.locator('#synth-editor .synth-editor-top button').click();
+  await page.locator('[data-workspace=fx]').click();
+  assert.equal(await page.locator('.performance').isVisible(),false);
+  assert.equal(await page.locator('#lfo-workbench').isVisible(),false);
+  await page.locator('[data-workspace=synth]').click();
+  assert.equal(await page.locator('#synth-page #lfo-workbench:visible').count(),1);
+ });
+ await test('INIT bypasses new sound paths, rack and drawings',async()=>{await page.locator('#init').click();assert.deepEqual(await page.evaluate(()=>['wt1','fm1Amount','motionOn','glitchOn','slot0Type','slot1Type','slot0DrawOn'].map(id=>STING_TEST.state[id])),Array(7).fill(0))});
+ await test('Keyboard, footer and workspaces stay within the enlarged window',async()=>{const boxes=await page.locator('.performance,footer').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {bottom:r.bottom,right:r.right}}));console.log('LAYOUT '+JSON.stringify(boxes));assert.ok(boxes.every(b=>b.bottom<=960&&b.right<=1360))});
+ await page.evaluate(()=>document.querySelector('#synth-page').scrollTop=0);await page.setViewportSize({width:1088,height:768});await page.screenshot({path:path.join(root,'QA/V2_SYNTH_COMPACT.png')});await test('Independent FX layout opens the shared rack and pattern editor',async()=>{await page.evaluate(()=>window.enableFxEdition());await addEffect('HYPER / DIMENSION');assert.equal(await page.locator('.model b').innerText(),'KRICKER FX');assert.equal(await page.locator('.performance').isVisible(),false);await moduleMenu(0);await page.locator('.fx-module-card').first().getByRole('button',{name:'Modulación',exact:true}).click();assert.equal(await page.locator('#fx-mod-dialog').isVisible(),true);await page.locator('#fx-mod-dialog').getByRole('button',{name:'CLOSE',exact:true}).click();await page.screenshot({path:path.join(root,'QA/KRICKER_FX_WORKBENCH.png')})});await test('Each catalog effect has a working graphical control surface',async()=>{await page.evaluate(()=>{for(let type=1;type<fxTypes.length;type++){const p=[...fxTypes[type].defaults.slice(0,3),...fxExtras[type]];const model=fxPlotModel(type,p);if(!model.handles.length||model.handles.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)))throw Error('Missing FX graph controls at type '+type)}})});await test('Parallel buses, splitter children and duplication share the rack',async()=>{await rackOption('rack-clear');await page.locator('[data-fx-lane="1"]').click();await addEffect('SPLIT MID / SIDE','Routing');const splitter=page.locator('.fx-module-card').filter({hasText:'SPLIT MID / SIDE'});await splitter.getByRole('button',{name:'SIDE +',exact:true}).click();await page.locator('#fx-branch-picker select').selectOption('5');await page.locator('#fx-branch-picker button').click();const chorus=page.locator('.fx-module-card').filter({hasText:'CHORUS'}).first();await moduleMenu(1);await chorus.getByRole('button',{name:/Duplicate/}).click();assert.equal(await page.locator('.fx-module-card[data-lane=band]').count(),2);assert.equal(await page.evaluate(()=>STING_TEST.state.slot0Lane),1);assert.equal(await page.evaluate(()=>STING_TEST.state.slot1Lane),4);assert.equal(await page.evaluate(()=>STING_TEST.state.slot2Type),5);await page.locator('[data-fx-lane=all]').click();await page.setViewportSize({width:1360,height:960});await page.screenshot({path:path.join(root,'QA/KRICKER_PARALLEL_RACK.png')})});await test('Compressor graph, live meter controls and exact dB entry',async()=>{await rackOption('rack-clear');await addEffect('COMPRESSOR');const card=page.locator('.fx-module-card').filter({hasText:'COMPRESSOR'});const knob=card.locator('[data-knob=slot0P1] input');await knob.focus();await knob.press('Enter');const editor=card.locator('.value-entry');await editor.fill('−18 dB');await editor.press('Enter');assert.ok(Math.abs(await page.evaluate(()=>STING_TEST.state.slot0P1)-.6)<1e-8);await card.getByRole('combobox',{name:'Compressor detector'}).selectOption('1');await card.getByRole('combobox',{name:'Compressor mode'}).selectOption('1');await page.evaluate(()=>window.receiveFxMonitoring([[3.2,5.1,1.9]],160));assert.equal(await card.locator('[data-gr-band]:visible').count(),3);assert.equal(await card.locator('[data-gr-band="1"] output').innerText(),'−5.1 dB');const graph=card.locator('.fx-parameter-graph');await graph.scrollIntoViewIfNeeded();const box=await graph.boundingBox();await page.mouse.move(box.x+box.width*.62,box.y+box.height*.54);await page.mouse.down();await page.mouse.move(box.x+box.width*.46,box.y+box.height*.54,{steps:5});await page.mouse.up();assert.ok(await page.evaluate(()=>STING_TEST.state.slot0P1<.58));await page.screenshot({path:path.join(root,'QA/KRICKER_COMPRESSOR_EDITOR.png')});});await test('FX library search and overview identify the active module',async()=>{
+  await openLibrary();const library=page.getByRole('searchbox',{name:'Buscar efecto'});await library.fill('dinámica');
+  assert.equal(await page.locator('#fx-catalog button:visible').count(),1);
+  assert.equal(await page.locator('#fx-catalog button:visible').innerText(),'COMPRESSOR');
+  await library.fill('');await fxLibrary.getByRole('button',{name:'Cerrar catálogo FX',exact:true}).click();
+  await page.locator('#rack-overview').getByRole('button',{name:'COMPRESSOR',exact:true}).click();
+  const header=page.locator('.fx-module-card').filter({hasText:'COMPRESSOR'}).locator('.fx-title');await header.click();
+  assert.equal(await page.locator('.fx-focus-view .fx-card-focused').count(),1);
+  await header.click();assert.equal(await page.locator('#fx-chain.fx-focus-view').count(),0);
+ });await test('The curated catalogue groups Drive and keeps routing separate',async()=>{
+  await openLibrary();assert.equal(await page.locator('#fx-catalog button:visible').count(),13);await fxLibrary.getByRole('button',{name:'Cerrar catálogo FX',exact:true}).click();
+  await rackOption('rack-clear');await addEffect('DRIVE');
+  await page.getByRole('combobox',{name:'Drive mode'}).selectOption('16');
+  assert.equal(await page.evaluate(()=>STING_TEST.state.slot0Type),16);
+  await rackOption('rack-undo');assert.equal(await page.evaluate(()=>STING_TEST.state.slot0Type),4);
+  await openLibrary('Routing');assert.equal(await page.locator('#fx-catalog button:visible').count(),4);await fxLibrary.getByRole('button',{name:'Cerrar catálogo FX',exact:true}).click();
+ });await test('No JavaScript errors',async()=>assert.deepEqual(errors,[]));await browser.close();await new Promise(r=>server.close(r));console.log(failures+' UI failures');process.exitCode=failures?1:0;
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});

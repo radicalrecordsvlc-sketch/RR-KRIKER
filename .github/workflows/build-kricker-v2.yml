@@ -1,0 +1,51 @@
+name: Kricker V2 (Windows) build + installer
+on:
+  push:
+    branches: [main, 'claude/kricker-v2-**']
+    paths: ['Kricker_V2/**', '.github/workflows/build-kricker-v2.yml']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish as a GitHub pre-release (e.g. kricker-v2.3.1). Empty = build only.'
+        required: false
+        default: ''
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Kricker_V2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build plugins, standalone and QA programs
+        run: cmake --build build --parallel
+      - name: Tests (without graphical WebView2)
+        run: ctest --test-dir build --output-on-failure -E EditorReuse
+      - name: Build installer
+        run: ./Tools/build-installer.ps1
+      - name: Collect outputs
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Force "Release_2.3.0/Radical Kricker 2 Setup.exe" dist/RADICAL-KRICKER-2-Setup-windows-x64.exe
+          Copy-Item -Recurse -Force "build/Sting_artefacts/Release/Standalone" dist/Standalone
+          Compress-Archive -Path "dist/Standalone/*" -DestinationPath dist/RADICAL-KRICKER-2-Standalone-windows-x64.zip
+          Get-FileHash dist/*.exe,dist/*.zip | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kricker-v2-windows-x64
+          path: |
+            Kricker_V2/dist/RADICAL-KRICKER-2-Setup-windows-x64.exe
+            Kricker_V2/dist/RADICAL-KRICKER-2-Standalone-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kricker-v2-test-logs
+          path: Kricker_V2/build/Testing
+          if-no-files-found: ignore
