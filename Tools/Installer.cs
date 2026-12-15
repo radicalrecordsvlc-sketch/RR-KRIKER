@@ -101,11 +101,11 @@ internal static class Installer
     private const string Version = "0.1.8";
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RadicalKricker";
 
-    // A running DAW keeps the DLL locked: retry for up to 10 minutes (used by auto-update).
+    // A running DAW keeps the DLL locked: retry for up to 6 hours (used by auto-update).
     private static void WaitUntilUnlocked(string bundle)
     {
         string dll = Path.Combine(bundle, "Contents", "x86_64-win", "RADICAL KRICKER.vst3");
-        for (int i = 0; i < 600 && File.Exists(dll); i++)
+        for (int i = 0; i < 21600 && File.Exists(dll); i++)
         {
             try { using (File.Open(dll, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { return; } }
             catch (IOException) { Thread.Sleep(1000); }

@@ -145,6 +145,9 @@ public:
    .withNativeFunction("licenseInfo",[this](const auto&,auto done){done(p.license.info());})
    .withNativeFunction("licenseActivate",[this](const auto& a,auto done){if(a.size())p.license.requestActivate(a[0].toString());done(p.license.info());})
    .withNativeFunction("licenseDeactivate",[this](const auto&,auto done){p.license.requestDeactivate();done(p.license.info());})
+   .withNativeFunction("updateInfo",[this](const auto&,auto done){done(p.updater.info());})
+   .withNativeFunction("updateInstall",[this](const auto&,auto done){p.updater.requestInstall();done(p.updater.info());})
+   .withNativeFunction("updateCheck",[this](const auto&,auto done){p.updater.requestCheck();done(p.updater.info());})
    .withNativeFunction("licenseBuy",[](const auto&,auto done){kricker::LicenseManager::openBuyPage();done(true);})
    .withNativeFunction("file",[this](const auto& a,auto done){done(fileAction(a));})
    .withResourceProvider([](const juce::String& path)->std::optional<juce::WebBrowserComponent::Resource>{
@@ -153,6 +156,7 @@ public:
     else if(path=="/style.css"){data=BinaryData::style_css;size=BinaryData::style_cssSize;mime="text/css";}
     else if(path=="/modern.css"){data=BinaryData::modern_css;size=BinaryData::modern_cssSize;mime="text/css";}
     else if(path=="/app.js"){data=BinaryData::app_js;size=BinaryData::app_jsSize;mime="text/javascript";}
+    else if(path=="/update.js"){data=BinaryData::update_js;size=BinaryData::update_jsSize;mime="text/javascript";}
     else if(path=="/license.js"){data=BinaryData::license_js;size=BinaryData::license_jsSize;mime="text/javascript";}
     else if(path=="/schema.js"){data=BinaryData::schema_js;size=BinaryData::schema_jsSize;mime="text/javascript";}else return {};
     std::vector<std::byte> bytes((size_t)size);std::memcpy(bytes.data(),data,(size_t)size);return juce::WebBrowserComponent::Resource{std::move(bytes),mime};});

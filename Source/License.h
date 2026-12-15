@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include <atomic>
+#include "Ed25519.h"
 // RADICAL KRICKER licensing client. Talks to the Cloudflare Worker in /worker (see worker/README.md).
 // - KRICKER_LICENSE_URL empty (default)  -> licensing is disabled, the plugin is fully open ("Open").
 // - Network errors NEVER revoke a paid licence: 14 days of offline grace.
@@ -15,6 +16,10 @@
 #define KRICKER_PLATFORM "macos"
 #else
 #define KRICKER_PLATFORM "windows"
+#endif
+// Ed25519 public key (hex) of the licence Worker. Replies must be signed by it, otherwise they are ignored.
+#ifndef KRICKER_PUBKEY
+#define KRICKER_PUBKEY ""
 #endif
 #ifndef KRICKER_DEMO_DAYS
 #define KRICKER_DEMO_DAYS 7
@@ -127,7 +132,7 @@ private:
  }
 
  // ---- network (background thread only) ----------------------------------------------------
- struct Reply { bool network = false; int status = 0; juce::var body; };
+ struct Reply { bool network = false; int status = 0; bool untrusted = false; juce::var body; };
  Reply post(const juce::var& payload) const {
   Reply r; int status = 0;
   auto url = juce::URL(KRICKER_LICENSE_URL).withPOSTData(juce::JSON::toString(payload, true));
@@ -135,10 +140,28 @@ private:
    .withExtraHeaders("Content-Type: application/json\r\nUser-Agent: Kricker-License/1.0\r\n").withConnectionTimeoutMs(8000)
    .withNumRedirectsToFollow(2).withStatusCode(&status).withHttpRequestCmd("POST");
   if (auto stream = url.createInputStream(options)) { r.network = true; r.status = status; r.body = juce::JSON::parse(stream->readEntireStreamAsString()); }
+  if (r.network && juce::String(KRICKER_PUBKEY).isNotEmpty() && !replyIsAuthentic(payload, r.body)) { r.network = false; r.untrusted = true; r.body = juce::var(); }
   return r;
+ }
+ static juce::String numText(const juce::var& v) { return v.isVoid() ? juce::String() : juce::String((juce::int64) (double) v); }
+ // The Worker signs "v1|nonce|device|action|success|code|edition|expires_at|started_at|ts" (see worker/kricker-license.js).
+ bool replyIsAuthentic(const juce::var& request, const juce::var& b) const {
+  uint8_t pub[32], sig[64];
+  if (!kricker::ed::fromHex(KRICKER_PUBKEY, pub, 32) || !b.isObject()) return false;
+  if (!kricker::ed::fromHex(b.getProperty("sig", {}).toString().toStdString(), sig, 64)) return false;
+  const auto nonce = request.getProperty("nonce", {}).toString();
+  if (b.getProperty("nonce", {}).toString() != nonce) return false;                       // a recorded reply cannot be replayed
+  const auto ts = (juce::int64) (double) b.getProperty("ts", 0);
+  if (std::llabs(ts - juce::Time::currentTimeMillis()) > day) return false;
+  const juce::String text = "v1|" + nonce + "|" + request.getProperty("device_id", {}).toString() + "|" + request.getProperty("action", {}).toString() + "|"
+   + (b.getProperty("success", false) == juce::var(true) ? "1" : "0") + "|" + b.getProperty("code", {}).toString() + "|" + b.getProperty("edition", {}).toString() + "|"
+   + numText(b.getProperty("expires_at", {})) + "|" + numText(b.getProperty("started_at", {})) + "|" + juce::String(ts);
+  const auto utf8 = text.toStdString();
+  return kricker::ed::verify(sig, (const uint8_t*) utf8.data(), utf8.size(), pub);
  }
  juce::var makePayload(const char* action, const juce::String& key) const {
   auto* o = new juce::DynamicObject(); o->setProperty("action", action); o->setProperty("device_id", device); o->setProperty("platform", KRICKER_PLATFORM); o->setProperty("app_edition", "kricker");
+  o->setProperty("nonce", juce::String::toHexString(juce::Random::getSystemRandom().nextInt64()) + juce::String::toHexString(juce::Random::getSystemRandom().nextInt64()));
   if (key.isNotEmpty()) o->setProperty("license_key", key); return juce::var(o);
  }
  static juce::String friendly(const juce::String& code, const juce::String& fallback) {
@@ -155,7 +178,7 @@ private:
   const auto now = juce::Time::currentTimeMillis();
   const juce::ScopedLock l(lock);
   if (!r.network || r.status >= 500 || code == "unavailable" || (!ok && code.isEmpty())) {  // never punish a paying customer for a network/service problem
-   if (interactive) message = r.network ? friendly("unavailable", {}) : "Sin conexión. Comprueba tu red e inténtalo de nuevo.";
+   if (interactive) message = r.network ? friendly("unavailable", {}) : r.untrusted ? "Respuesta del servidor no verificada. Revisa la hora de tu equipo y tu red." : "Sin conexión. Comprueba tu red e inténtalo de nuevo.";
    return;
   }
   if (ok) {

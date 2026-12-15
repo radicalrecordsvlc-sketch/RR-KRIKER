@@ -22,9 +22,9 @@ jobs:
         with:
           arch: x64
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_PUBKEY=7e9cb02b8df9e1555e3ec11e13e9c4b7a56a7b621dadd0deefe202c9d29660c1 -DKRICKER_UPDATE_URL=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json -DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}
       - name: Build plugin, standalone and test programs
-        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
+        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
       - name: Tests without graphical WebView2
         run: ctest --test-dir build --output-on-failure -E EditorReuse
       - name: Editor close/reopen test (needs a graphical session; informational)
@@ -66,11 +66,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure (universal arm64 + x86_64)
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_PUBKEY=7e9cb02b8df9e1555e3ec11e13e9c4b7a56a7b621dadd0deefe202c9d29660c1 -DKRICKER_UPDATE_URL=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json -DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}
       - name: Build VST3, Standalone and DSP test
-        run: cmake --build build --config Release --target Sting_VST3 Sting_Standalone StingDSPQA --parallel 4
+        run: cmake --build build --config Release --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA --parallel 4
       - name: DSP tests
-        run: ctest --test-dir build -C Release -R DSP --output-on-failure
+        run: ctest --test-dir build -C Release -R "DSP|Ed25519" --output-on-failure
       - name: Ad-hoc sign and package
         run: |
           mkdir -p dist

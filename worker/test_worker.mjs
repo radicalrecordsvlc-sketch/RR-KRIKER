@@ -110,3 +110,18 @@ test("demo starts once per machine and expires", async () => {
   env.LICENSES.m.set("demo:" + DEV_A, JSON.stringify({ start: Date.now() - 8 * DAY }));
   const c = await call(env, { action: "demo", device_id: DEV_A }); assert.equal(c.success, false); assert.equal(c.code, "expired");
 });
+
+import crypto from "node:crypto";
+import { replyText } from "./kricker-license.js";
+test("replies and latest.json are Ed25519-signed when SIGNING_KEY is set", async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const env = { ...env0(), SIGNING_KEY: privateKey.export({ type: "pkcs8", format: "der" }).toString("base64") };
+  const r = await act(env, { nonce: "n123" });
+  assert.equal(r.nonce, "n123"); assert.ok(r.sig && r.ts);
+  assert.ok(crypto.verify(null, Buffer.from(replyText("n123", DEV_A, "activate", r, r.ts)), publicKey, Buffer.from(r.sig, "hex")));
+  r.success = false; // tampering invalidates the signature
+  assert.ok(!crypto.verify(null, Buffer.from(replyText("n123", DEV_A, "activate", r, r.ts)), publicKey, Buffer.from(r.sig, "hex")));
+  env.LICENSES.m.set("rel:latest.json", JSON.stringify({ version: "9.9.9", "windows-x64": { url: "https://x/y.exe", sha256: "ab" } }));
+  const m = await (await worker.fetch(new Request("https://w.test/latest.json"), env)).json();
+  assert.ok(crypto.verify(null, Buffer.from("u1|9.9.9|windows-x64|ab|https://x/y.exe"), publicKey, Buffer.from(m["windows-x64"].sig, "hex")));
+});

@@ -73,7 +73,7 @@ async function handleDemo(body, env) {
   return json({ success: true, demo: true, started_at: rec.start, expires_at: expiresAt });
 }
 
-export default {
+const core = {
   async fetch(req, env) {
     if (req.method === "GET") {
       // Public downloads: installers and latest.json are copied into KV (keys "rel:...") by the release process.
@@ -137,5 +137,46 @@ export default {
       return json({ success: true, edition: found.edition, expires_at: expiresAt });
     }
     return fail("in_use", "Esta licencia ya está activada en otro equipo");
+  },
+};
+
+// ---- Ed25519 signing (SIGNING_KEY secret = PKCS#8 private key, base64) -------------------------------
+// Every licence reply and every platform entry of latest.json carries a signature the plugin checks with the
+// public key built into it, so a fake server (hosts file, proxy) or a tampered download is rejected.
+const hex = (buf) => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+let keyCache = null, keyCacheSrc = null;
+async function sign(env, text) {
+  if (!env.SIGNING_KEY) return null;
+  if (keyCacheSrc !== env.SIGNING_KEY) {
+    const der = Uint8Array.from(atob(env.SIGNING_KEY.trim()), c => c.charCodeAt(0));
+    keyCache = await crypto.subtle.importKey("pkcs8", der, { name: "Ed25519" }, false, ["sign"]); keyCacheSrc = env.SIGNING_KEY;
+  }
+  return hex(await crypto.subtle.sign({ name: "Ed25519" }, keyCache, new TextEncoder().encode(text)));
+}
+// Canonical string; the C++ client builds exactly the same one.
+export const replyText = (nonce, device, action, b, ts) =>
+  ["v1", nonce, device, action, b.success === true ? "1" : "0", b.code ?? "", b.edition ?? "", b.expires_at ?? "", b.started_at ?? "", ts].join("|");
+export const updateText = (version, platform, e) => ["u1", version, platform, e.sha256, e.url].join("|");
+
+export default {
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname;
+    if (req.method === "GET" && path === "/latest.json") {
+      const raw = await env.LICENSES.get("rel:latest.json");
+      if (!raw) return new Response("Not found", { status: 404 });
+      const m = JSON.parse(raw);
+      for (const platform of ["windows-x64", "macos"]) if (m[platform]) m[platform].sig = await sign(env, updateText(m.version, platform, m[platform]));
+      return new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" } });
+    }
+    if (req.method !== "POST") return core.fetch(req, env);
+    const copy = req.clone();
+    const res = await core.fetch(req, env);
+    const sent = await copy.json().catch(() => null);
+    if (!sent || typeof sent !== "object" || !env.SIGNING_KEY) return res;
+    const out = await res.clone().json().catch(() => null);
+    if (!out) return res;
+    const nonce = String(sent.nonce || ""), device = String(sent.device_id || "").toLowerCase(), action = String(sent.action || "activate"), ts = Date.now();
+    out.ts = ts; out.nonce = nonce; out.sig = await sign(env, replyText(nonce, device, action, out, ts));
+    return new Response(JSON.stringify(out), { status: res.status, headers: res.headers });
   },
 };
