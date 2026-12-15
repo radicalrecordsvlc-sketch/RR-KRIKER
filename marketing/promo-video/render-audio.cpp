@@ -18,7 +18,7 @@ static void wav(const char* file,const std::vector<float>& L,const std::vector<f
  for(uint32_t i=0;i<n;i++){w16((uint16_t)(int16_t)std::lround(std::clamp(L[i],-1.f,1.f)*32767));w16((uint16_t)(int16_t)std::lround(std::clamp(R[i],-1.f,1.f)*32767));}}
 int main(int argc,char** argv){
  const std::string dir=argc>1?argv[1]:"build";std::ifstream in(dir+"/timeline.txt");std::vector<Ev> ev;std::string line;double end=0;
- while(std::getline(in,line)){std::istringstream s(line);char k;s>>k;Ev e{};e.kind=k;s>>e.t;if(k=='V'){s>>e.a>>e.b;}else if(k=='N'){s>>e.a>>e.b>>e.c;}else if(k=='D'||k=='F'){s>>e.s;if(k=='F')s>>e.b;}else if(k=='E'){end=e.t;continue;}ev.push_back(e);}
+ while(std::getline(in,line)){std::istringstream s(line);char k;s>>k;Ev e{};e.kind=k;s>>e.t;if(k=='V'){s>>e.a>>e.b;}else if(k=='N'){s>>e.a>>e.b>>e.c;}else if(k=='D'){s>>e.s>>e.b;}else if(k=='F'){s>>e.s>>e.b;}else if(k=='B'){s>>e.b;}else if(k=='E'){end=e.t;continue;}ev.push_back(e);}
  std::stable_sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.t<y.t;});
  // note offs as events
  std::vector<Ev> offs;for(auto& e:ev)if(e.kind=='N')offs.push_back({e.t+e.b,'O',e.a,0,0,""});ev.insert(ev.end(),offs.begin(),offs.end());
@@ -29,7 +29,8 @@ int main(int argc,char** argv){
   while(k<ev.size()&&ev[k].t<=t){auto& x=ev[k++];
    if(x.kind=='V'){e.values[(size_t)x.a]=(float)x.b;}
    else if(x.kind=='N'){if(!prepared){e.prepare(SR);prepared=true;}e.noteOn(1,x.a,(float)x.c);}
-   else if(x.kind=='O'){e.noteOff(1,x.a);}}
+   else if(x.kind=='O'){e.noteOff(1,x.a);}
+   else if(x.kind=='B'){e.pitchWheel(1,(int)std::lround(8192+x.b/2*8192));}}
   if(!prepared){e.prepare(SR);prepared=true;}
   auto o=e.next();sL[n]=o[0];sR[n]=o[1];}
  // meters for the UI (30 fps), from the synth part only — that is what the plugin's own meters show
@@ -39,9 +40,14 @@ int main(int argc,char** argv){
   m<<"]";}
  // drums
  std::mt19937 rng(7);std::uniform_real_distribution<float> U(-1,1);
- for(auto& x:ev){if(x.kind!='D')continue;const size_t s0=(size_t)(x.t*SR);
-  if(x.s=="kick"){double ph=0;for(size_t i=0;i<(size_t)(0.32*SR)&&s0+i<total;i++){const double tt=i/SR,f=45+110*std::exp(-tt*28),a=std::exp(-tt*9);ph+=2*M_PI*f/SR;dL[s0+i]+=(float)(std::tanh(1.6*std::sin(ph))*a*.85+(i<120?U(rng)*.25*(1-i/120.0):0));}}
-  else{float hp=0,prev=0;for(size_t i=0;i<(size_t)(0.06*SR)&&s0+i<total;i++){const float w=U(rng);hp=.92f*(hp+w-prev);prev=w;dL[s0+i]+=hp*.11f*(float)std::exp(-i/SR*55);}}}
+ std::vector<float> duck(total,1.f);
+ for(auto& x:ev){if(x.kind!='D')continue;const size_t s0=(size_t)(x.t*SR);const float vel=(float)x.b;
+  if(x.s=="kick"){ // newstyle kick: click, fast pitch drop, hard-clipped tonal tail on A1
+   double ph=0;for(size_t i=0;i<(size_t)(0.36*SR)&&s0+i<total;i++){const double tt=i/SR;const double f=55+480*std::exp(-tt*70);ph+=2*M_PI*f/SR;
+    const double body=std::sin(ph)*(tt<0.012?1.0:std::exp(-(tt-0.012)*3.2)),drive=std::tanh(7.0*body)*.9;const double click=i<90?U(rng)*.5*(1-i/90.0):0;dL[s0+i]+=(float)((drive+click)*(tt>0.3?(0.36-tt)/0.06:1));}
+   for(size_t i=0;i<(size_t)(0.2*SR)&&s0+i<total;i++){const double tt=i/SR;duck[s0+i]=std::min(duck[s0+i],(float)(0.35+0.65*std::min(1.0,tt/0.16)));}}
+  else if(x.s=="hat"){float hp=0,prev=0;for(size_t i=0;i<(size_t)(0.09*SR)&&s0+i<total;i++){const float w=U(rng);hp=.85f*(hp+w-prev);prev=w;dL[s0+i]+=hp*.16f*(float)std::exp(-i/SR*38);}}
+  else if(x.s=="snare"){float hp=0,prev=0;double ph=0;for(size_t i=0;i<(size_t)(0.12*SR)&&s0+i<total;i++){const double tt=i/SR;const float w=U(rng);hp=.6f*(hp+w-prev);prev=w;ph+=2*M_PI*190/SR;dL[s0+i]+=(float)((hp*.5+std::sin(ph)*.25*std::exp(-tt*30))*std::exp(-tt*22)*.55*vel);}}}
  // FX
  for(auto& x:ev){if(x.kind!='F')continue;const size_t s0=(size_t)(x.t*SR);
   if(x.s=="click"){for(size_t i=0;i<(size_t)(0.03*SR)&&s0+i<total;i++){const double tt=i/SR;const float v=(float)((std::sin(2*M_PI*1900*tt)*.5+U(rng)*.5)*std::exp(-tt*190))*.32f;fxL[s0+i]+=v;fxR[s0+i]+=v;}}
@@ -53,7 +59,7 @@ int main(int argc,char** argv){
  // mix: synth, drums (mono), FX; gentle soft clip; normalise to -1 dBFS
  float sp=0;for(size_t n=0;n<total;n++)sp=std::max(sp,std::fabs(sL[n]));const float SG=sp>0?.8f/sp:1;std::printf("synth raw peak %.2f\n",sp);
  std::vector<float> L(total),R(total);float peak=0;
- for(size_t n=0;n<total;n++){const float d=dL[n]*.9f;L[n]=std::tanh(.55f*(sL[n]*SG+d+fxL[n]*.7f));R[n]=std::tanh(.55f*(sR[n]*SG+d+fxR[n]*.7f));peak=std::max(peak,std::max(std::fabs(L[n]),std::fabs(R[n])));}
+ for(size_t n=0;n<total;n++){const float d=dL[n]*1.05f;const float sg=SG*duck[n]*.85f;L[n]=std::tanh(.6f*(sL[n]*sg+d+fxL[n]*.6f));R[n]=std::tanh(.6f*(sR[n]*sg+d+fxR[n]*.6f));peak=std::max(peak,std::max(std::fabs(L[n]),std::fabs(R[n])));}
  const float g=peak>0?.89f/peak:1;for(size_t n=0;n<total;n++){L[n]*=g;R[n]*=g;}
  const size_t keep=(size_t)(end*SR)+(size_t)(0.5*SR);L.resize(keep);R.resize(keep);
  for(size_t i=0;i<(size_t)(0.5*SR);i++){const float a=1-(float)i/(0.5f*SR);L[keep-1-((size_t)(0.5*SR)-1-i)]*=1;(void)a;}

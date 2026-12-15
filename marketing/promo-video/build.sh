@@ -6,7 +6,8 @@ cd "$(dirname "$0")"; mkdir -p build
 node export-timeline.cjs
 g++ -std=c++17 -O2 render-audio.cpp -o build/render-audio && ./build/render-audio build
 rm -rf build/frames
-pids=(); for r in "0 360" "360 720" "720 1080" "1080 1440"; do node capture.cjs $r & pids+=($!); done
+TOTAL=$(node -e "const c=require('./choreo.cjs');console.log(Math.round(c.DURATION*c.FPS))"); Q=$(( (TOTAL+3)/4 ))
+pids=(); for i in 0 1 2 3; do node capture.cjs $((i*Q)) $(( (i+1)*Q<TOTAL ? (i+1)*Q : TOTAL )) & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
 ffmpeg -y -hide_banner -loglevel error -framerate 30 -i build/frames/%05d.jpg -i build/audio.wav \
   -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -profile:v high -movflags +faststart \
