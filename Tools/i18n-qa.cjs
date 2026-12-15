@@ -1,0 +1,20 @@
+// Checks the ES/EN switch in the browser (static page, no JUCE backend). Usage: node Tools/i18n-qa.cjs
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{const f=path.resolve(root,'Web','.'+((req.url||'/')==='/'?'/index.html':req.url));fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end()}res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css'})[path.extname(f)]||'application/octet-stream');res.end(d)})});
+(async()=>{await new Promise(r=>server.listen(9881,'127.0.0.1',r));const b=await chromium.launch();
+ try{const p=await b.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));
+  await p.addInitScript(()=>localStorage.setItem('kricker.lang','es'));await p.goto('http://127.0.0.1:9881');
+  await p.waitForSelector('#lang-select');
+  assert.match(await p.textContent('#hint'),/Arrastra/);
+  await p.selectOption('#lang-select','en');
+  assert.match(await p.textContent('#hint'),/Drag a knob/);console.log('PASS Footer hint translated to English');
+  assert.equal(await p.getAttribute('#prev','aria-label'),'Previous preset');console.log('PASS aria-label translated');
+  await p.evaluate(()=>{document.querySelector('#connection').textContent='VISTA PREVIA · SIN MOTOR'});await p.waitForTimeout(100);
+  assert.match(await p.textContent('#connection'),/PREVIEW/);console.log('PASS Text updated later by the app is translated');
+  assert.match(await p.evaluate(()=>document.querySelector('#help-dialog h3').textContent),/The sound starts at INIT/);console.log('PASS Help dialog translated');
+  await p.selectOption('#lang-select','es');
+  assert.match(await p.textContent('#hint'),/Arrastra/);assert.equal(await p.getAttribute('#prev','aria-label'),'Preset anterior');console.log('PASS Switching back restores Spanish');
+  await p.selectOption('#lang-select','en');assert.equal(await p.evaluate(()=>KRICKER_I18N.tr('Licencia activada. ¡Gracias!')),'Licence activated. Thank you!');console.log('PASS Licence messages translate');
+  assert.deepEqual(errs,[]);console.log('PASS No JavaScript errors');
+ }finally{await b.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -161,6 +161,7 @@ public:
     else if(path=="/logo_emblem.png"){data=BinaryData::logo_emblem_png;size=BinaryData::logo_emblem_pngSize;mime="image/png";}
     else if(path=="/logo_banner.png"){data=BinaryData::logo_banner_png;size=BinaryData::logo_banner_pngSize;mime="image/png";}
     else if(path=="/update.js"){data=BinaryData::update_js;size=BinaryData::update_jsSize;mime="text/javascript";}
+    else if(path=="/i18n.js"){data=BinaryData::i18n_js;size=BinaryData::i18n_jsSize;mime="text/javascript";}
     else if(path=="/license.js"){data=BinaryData::license_js;size=BinaryData::license_jsSize;mime="text/javascript";}
     else if(path=="/schema.js"){data=BinaryData::schema_js;size=BinaryData::schema_jsSize;mime="text/javascript";}else return {};
     std::vector<std::byte> bytes((size_t)size);std::memcpy(bytes.data(),data,(size_t)size);return juce::WebBrowserComponent::Resource{std::move(bytes),mime};});

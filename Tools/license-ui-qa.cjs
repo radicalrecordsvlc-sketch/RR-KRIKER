@@ -5,7 +5,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'Web','.
 (async()=>{await new Promise(r=>server.listen(9879,'127.0.0.1',r));
  const browser=await chromium.launch(process.argv[2]?{executablePath:process.argv[2],headless:true}:{headless:true});
  try{const page=await browser.newPage({viewport:{width:1180,height:820}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.addInitScript(()=>{const cb=new Map();window.__LIC={calls:[],info:{enabled:true,state:'demo',blocked:false,busy:false,edition:'',message:'',expiresAt:0,demoDaysLeft:5,canBuy:true}};
+  await page.addInitScript(()=>{localStorage.setItem('kricker.lang','es');const cb=new Map();window.__LIC={calls:[],info:{enabled:true,state:'demo',blocked:false,busy:false,edition:'',message:'',expiresAt:0,demoDaysLeft:5,canBuy:true}};
    window.__JUCE__={backend:{addEventListener:(id,fn)=>cb.set(id,fn),emitEvent:(id,p)=>{if(id!=='__juce__invoke')return;window.__LIC.calls.push(p.name);let r=true;
     if(p.name==='snapshot')r={tempo:140,voices:0,patch:0,peak:0,peakL:0,peakR:0,midiActivity:0,scope:[]};
     if(p.name==='licenseStartDemo'){window.__LIC.demoStarted=true;Object.assign(window.__LIC.info,{state:'demo',blocked:false,demoDaysLeft:7})}

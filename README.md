@@ -12,6 +12,10 @@ Versión actual del código: **0.1.11** (en la raíz del repositorio). Los binar
 |---|---|---|
 | ![INIT](QA/Interface_INIT.png) | ![COMPACT](QA/Interface_COMPACT.png) | ![SMALL](QA/Interface_SMALL.png) |
 
+## Manual de usuario
+
+Manual formal en PDF (estilo AutoPrevias), en español e inglés: [`docs/manual/RADICAL-KRICKER-Manual-ES.pdf`](docs/manual/RADICAL-KRICKER-Manual-ES.pdf) y [`docs/manual/RADICAL-KRICKER-Manual-EN.pdf`](docs/manual/RADICAL-KRICKER-Manual-EN.pdf). Se regeneran con `node Tools/build-manual.cjs` (usa la versión de `CMakeLists.txt` y la captura de `QA/`). El plugin tiene selector **ES / EN** en la barra superior (`Web/i18n.js`, prueba: `node Tools/i18n-qa.cjs`).
+
 ## Contenido
 
 1. [Estado del proyecto](#estado-del-proyecto)
