@@ -134,6 +134,10 @@ jobs:
           chmod +x onlinescripts/postinstall
           pkgbuild --nopayload --identifier com.radicalrecords.kricker.online --version "$VER" --scripts onlinescripts pkgs/online.pkg
           productbuild --package pkgs/online.pkg "dist/Kriker (macOS) - Instalador ultima version.pkg"
+          echo '{"version":"1","macos":{"url":"https://x.test/a.pkg","sha256":"abc"},"windows-x64":{"url":"u","sha256":"c"}}' > t.json
+          [ "$(/usr/bin/plutil -extract macos.url raw -o - t.json)" = "https://x.test/a.pkg" ] || { echo "plutil parse FAILED"; exit 1; }
+          [ "$(/usr/bin/plutil -extract macos.sha256 raw -o - t.json)" = "abc" ] || exit 1
+          bash -n onlinescripts/postinstall
           pkgutil --check-signature dist/RADICAL-KRICKER-Setup-macos.pkg || true
           pkgutil --payload-files dist/RADICAL-KRICKER-Setup-macos.pkg | head -20 || true
           shasum -a 256 dist/*
