@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.10** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.11** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 
@@ -216,6 +216,7 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
+| 0.1.11 | Voces robadas con fundido de 3 ms (sin clic), ruido independiente de la nota, tema visual pulido |
 | 0.1.10 | Instalador pequeño de macOS sin dependencia de python3 |
 | 0.1.9 | Licencias con Payhip y Cloudflare (respuestas firmadas Ed25519), actualizaciones automáticas con manifiesto firmado, instaladores de Windows y macOS con versión «última» en línea, cambios de *Mode*/*Quality* sin cortar voces, cola de notas sin bloqueos |
 | 0.1.8 | Vigilante contra ventana en blanco al reabrir en FL; corrección del bucle de `createWebView`; CI de Windows; CI de Windows y macOS; README completo |
@@ -228,8 +229,9 @@ Informe completo con evidencias: [`Docs/ANALISIS_BUGS_v0.1.7.md`](Docs/ANALISIS_
 - **B2** (corregido en 0.1.9): cambiar o automatizar *Mode* o *Quality* ya no corta las voces que suenan.
 - **B9** (corregido en 0.1.9): las notas del teclado de la interfaz llegan al hilo de audio por una cola sin bloqueos.
 - **B10** (corregido en 0.1.9): el tail declarada pasa de 10 s a 4 s.
-- **B3**: clic al robar la voz 17 en modo polifónico (pendiente).
-- Ataque o release a 0 producen cortes secos; el ruido de los osciladores sigue la afinación; el filtro de salida de *Clean* atenúa poco cerca de Nyquist.
+- **B3** (corregido en 0.1.11): ya no hay clic al robar la voz 17; la voz robada se apaga con un fundido de 3 ms.
+- **B4** (intencionado): Attack y Release a 0 son cortes secos a propósito; los presets Newstyle los usan.
+- El filtro de salida de *Clean* atenúa poco cerca de Nyquist.
 - No se ha medido equivalencia con Serum ni con el Wasp original.
 
 ## Licencia y créditos

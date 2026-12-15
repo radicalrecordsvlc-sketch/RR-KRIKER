@@ -12,8 +12,8 @@ using System.Drawing;
 [assembly: AssemblyDescription("Radical Records VST3 installer")]
 [assembly: AssemblyCompany("Radical Records")]
 [assembly: AssemblyProduct("RADICAL KRICKER")]
-[assembly: AssemblyVersion("0.1.10.0")]
-[assembly: AssemblyFileVersion("0.1.10.0")]
+[assembly: AssemblyVersion("0.1.11.0")]
+[assembly: AssemblyFileVersion("0.1.11.0")]
 
 internal static class Installer
 {
@@ -98,7 +98,7 @@ internal static class Installer
         }
     }
 
-    private const string Version = "0.1.10";
+    private const string Version = "0.1.11";
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RadicalKricker";
 
     // A running DAW keeps the DLL locked: retry for up to 6 hours (used by auto-update).
@@ -169,7 +169,7 @@ internal static class Installer
             form.Font = new Font("Segoe UI", 10);
             Label brand = new Label { Text = "RADICAL RECORDS", Location = new Point(30, 25), AutoSize = true, ForeColor = Color.FromArgb(231, 173, 131), Font = new Font("Segoe UI", 11, FontStyle.Bold) };
             Label title = new Label { Text = "KRICKER", Location = new Point(25, 50), AutoSize = true, Font = new Font("Segoe UI", 34, FontStyle.Bold | FontStyle.Italic) };
-            Label subtitle = new Label { Text = "SINTETIZADOR VST3  /  WINDOWS x64  /  v0.1.10", Location = new Point(31, 120), AutoSize = true, Font = new Font("Segoe UI", 9) };
+            Label subtitle = new Label { Text = "SINTETIZADOR VST3  /  WINDOWS x64  /  v0.1.11", Location = new Point(31, 120), AutoSize = true, Font = new Font("Segoe UI", 9) };
             Label details = new Label { Text = "Cierra FL Studio antes de instalar.\n\nSe instalará el instrumento completo en:", Location = new Point(31, 158), Size = new Size(490, 65) };
             Label target = new Label { Text = destination, Location = new Point(31, 228), Size = new Size(495, 40), ForeColor = Color.FromArgb(186, 212, 160), Font = new Font("Consolas", 9) };
             Label note = new Label { Text = "Interfaz: requiere Microsoft Edge WebView2 Runtime.", Location = new Point(31, 278), AutoSize = true, Font = new Font("Segoe UI", 9) };

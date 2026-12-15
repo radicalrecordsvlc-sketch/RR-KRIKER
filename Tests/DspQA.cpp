@@ -45,6 +45,15 @@ int main(int argc,char** argv){
   e.noteOff(1,60);for(int n=0;n<(int)(sr*.12)-2;++n)e.next();timing&=e.active()>0;for(int n=0;n<8;++n)e.next();timing&=e.active()==0&&e.latency()==0;
  }check(timing,"Global engine preserves 120 ms release and has zero fixed latency at all rates and qualities");check(cutFast,"Global cutoff smoothing reaches below 500 Hz within 3 ms after a 20 kHz to 100 Hz change");}
  bool stable=true;std::mt19937 rng(456);auto start=std::chrono::steady_clock::now();
+ {// B3: stealing the 17th voice must not click (sine, so any step is the steal itself)
+  Engine e;e.values[Mode]=0;e.values[Mix]=0;e.values[Wave1]=2;e.values[Volume]=-24;e.prepare(48000);for(int n=0;n<16;++n)e.noteOn(1,36+n,1);float prev=0,steady=0,worst=0;for(int i=0;i<4800;++i){const float v=e.next()[0];steady=std::max(steady,std::abs(v-prev));prev=v;}
+  e.noteOn(1,52,1);for(int i=0;i<2400;++i){const float v=e.next()[0];worst=std::max(worst,std::abs(v-prev));prev=v;}
+  check(worst<steady,"B3 voice steal does not click");check(e.active()<=16,"B3 ghost voices are not counted as voices");}
+ {// B5: noise oscillator does not follow the note pitch
+  Engine a,b;for(Engine* e:{&a,&b}){e->values[Wave1]=3;e->values[Mix]=0;e->prepare(48000);}a.noteOn(1,48,1);b.noteOn(1,84,1);double sa=0,sb=0;int za=0,zb=0;float pa=0,pb=0;for(int i=0;i<24000;++i){const float x=a.next()[0],y=b.next()[0];sa+=x*x;sb+=y*y;if(pa<0&&x>=0)++za;if(pb<0&&y>=0)++zb;pa=x;pb=y;}
+  check(std::abs((double)za-zb)<std::max(200.,.25*std::max(za,zb))&&sa>0&&sb>0,"B5 noise has no pitch-dependent periodicity");}
+ {// B2: Mode/Quality change keeps sounding voices
+  Engine e;e.prepare(48000);e.noteOn(1,60,1);for(int i=0;i<2000;++i)e.next();e.values[Quality]=1;for(int i=0;i<10;++i)e.next();check(e.active()==1,"B2 Quality change keeps the voice");e.values[Mode]=1;for(int i=0;i<10;++i)e.next();check(e.active()>=1,"B2 Mode change keeps the voice");}
  for(double sr:{44100.,48000.,96000.})for(int quality=0;quality<2;++quality)for(int mode=0;mode<6;++mode){Engine e;e.values[Quality]=(float)quality;e.values[Filter]=(float)mode;e.values[Res]=1;e.values[Env]=8;e.values[Cut]=10000;e.values[Fm]=1;e.values[Sub]=1;e.values[Dual]=1;e.values[Dist]=1;e.values[Drive]=36;e.values[Mix]=1;e.prepare(sr);for(int i=0;i<4;++i)e.noteOn(1,24+i*24,1);for(int i=0;i<4096;++i){if(i%128==0)e.values[Cut]=20+(float)(rng()%19980);const auto out=e.next();for(auto v:out)stable&=std::isfinite(v)&&std::abs(v)<1.1f;}}
  check(stable,"Stress: all filters, both engines, 44.1/48/96 kHz, max modulation, finite output");
  std::cout<<"Stress duration "<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<" s\n";

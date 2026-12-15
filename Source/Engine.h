@@ -39,7 +39,8 @@ struct Voice {
 class Engine {
 public:
  double sampleRate=48000,bpm=140;Values values=defaults();
- std::array<Voice,16> voices{};
+ static constexpr size_t kVoices=16,kGhosts=4;   // voices[16..19] are "ghosts": stolen voices fading out in 3 ms (no click)
+ std::array<Voice,kVoices+kGhosts> voices{};
  std::array<double,2> freePhase{};std::array<float,2> freeRandom{};
  std::array<float,16> bends{},modWheels{};std::array<bool,16> pedal{};
  std::array<std::array<bool,128>,16> heldNotes{};std::array<std::array<float,128>,16> velocities{};
@@ -65,6 +66,10 @@ public:
  void panic(){for(auto& v:voices)v=Voice{};for(auto& c:heldNotes)c.fill(false);for(auto& c:heldCounts)c.fill(0);haveMonoPitch.fill(false);pedal.fill(false);bends.fill(0);modWheels.fill(0);freePhase={};freeRandom={};tone={};dcIn={};dcOut={};decimator={};}
  void synchronise(){if((int)values[Mode]!=lastMode||(int)values[Quality]!=lastQuality){const bool qualityChanged=(int)values[Quality]!=lastQuality;updateRates();if(qualityChanged){tone={};dcIn={};dcOut={};decimator={};}}
  }
+ void spawnGhost(const Voice& old){Voice* slot=nullptr;
+  for(size_t i=kVoices;i<voices.size();++i)if(voices[i].amp.stage==Envelope::Idle){slot=&voices[i];break;}
+  if(!slot)slot=&*std::min_element(voices.begin()+(long)kVoices,voices.end(),[](auto& a,auto& b){return a.amp.level<b.amp.level;});
+  *slot=old;slot->held=false;slot->sustained=false;slot->age=0;slot->amp.off(.003f,sampleRate*(values[Quality]>.5f?2:1));}
  void release(Voice& v){v.held=false;v.sustained=false;const double sr=sampleRate*(values[Quality]>.5f?2:1);v.amp.off(values[Release],sr);v.filter.off(values[FRelease],sr);}
  void targetPitch(Voice& v,int note,bool glide){
   v.note=note;v.glideFrom=v.pitch;v.glideSeconds=glide?values[Glide]:0;v.glideProgress=v.glideSeconds>0?0:1;
@@ -79,10 +84,11 @@ public:
   heldOrder[(size_t)channel-1][(size_t)note]=++counter;
   Voice* v=nullptr;
   if(values[Mode]>.5f)v=&voices[0];else{
-   for(auto& x:voices)if(x.amp.stage==Envelope::Idle){v=&x;break;}
-   if(!v)v=&*std::min_element(voices.begin(),voices.end(),[](auto& a,auto& b){if(a.held!=b.held)return !a.held;return a.age<b.age;});
+   for(size_t i=0;i<kVoices;++i)if(voices[i].amp.stage==Envelope::Idle){v=&voices[i];break;}
+   if(!v)v=&*std::min_element(voices.begin(),voices.begin()+(long)kVoices,[](auto& a,auto& b){if(a.held!=b.held)return !a.held;return a.age<b.age;});
   }
   const bool active=v->amp.stage!=Envelope::Idle;
+  if(active&&!mono)spawnGhost(*v);
   const bool connected=mono&&values[Legato]>.5f&&overlap&&active;
   const bool canGlide=mono&&values[Glide]>0&&(values[Legato]<.5f||connected)&&(active||haveMonoPitch[c]);
   const double startPitch=active?v->pitch:previousMonoPitch[c];
@@ -121,7 +127,7 @@ public:
   switch(shape){case 0:out=(float)(2*phase-1-(clean?polyBlep(phase,dt):0));break;
    case 1:{const double width=std::clamp((double)pw,dt,1-dt);out=phase<width?1.f:-1.f;if(clean){out+=(float)polyBlep(phase,dt);double t=phase-width;if(t<0)t+=1;out-=(float)polyBlep(t,dt);}break;}
    case 2:out=(float)std::sin(2*pi*phase);break;
-   default:out=noise[(size_t)(phase*noise.size())%noise.size()];break;}
+   default:out=rnd();break;}
   phase+=dt;if(phase>=1)phase-=1;return out;
  }
  std::array<float,2> next(){
@@ -187,6 +193,6 @@ public:
   }
   return sum;
  }
- int active()const{int n=0;for(auto& v:voices)if(v.amp.stage!=Envelope::Idle)++n;return n;}
+ int active()const{int n=0;for(size_t i=0;i<kVoices;++i)if(voices[i].amp.stage!=Envelope::Idle)++n;return n;}
 };
 }

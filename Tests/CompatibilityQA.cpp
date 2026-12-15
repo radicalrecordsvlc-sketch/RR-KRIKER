@@ -1,6 +1,8 @@
 #include "../Source/Engine.h"
 #include "../Source/FactoryPresets.h"
 // Frozen, attributed 0.1.1 source: a real regression reference, never shipped as DSP.
+// The frozen baseline calls polyBlep unqualified (MSVC accepts that, GCC/Clang do not): provide it in its namespace.
+namespace sting_old{inline double polyBlep(double t,double dt){return sting::polyBlep(t,dt);}}
 #define sting sting_old
 #include "Baseline_0_1_1/Engine.h"
 #undef sting

@@ -106,3 +106,17 @@ button:disabled,select:disabled{opacity:.4;cursor:default}
 .lfo .destinations button,.lfo .toggle-pair button{height:15px;line-height:13px;font-size:7px;padding:0 7px}
 .lfo .destinations{gap:2px}.lfo .toggle-pair{gap:3px}
 .sync-division{height:20px}
+/* ---- polish pass 2 ---- */
+.identity{background:linear-gradient(135deg,#15090e,#05060a)!important}
+.identity:after{content:'';position:absolute;right:22px;top:50%;width:230px;height:48px;transform:translateY(-50%);background:url(logo_banner.png) center/contain no-repeat;opacity:.9;pointer-events:none}
+.identity #scope{display:none!important}
+.identity-footer{font:700 8px -apple-system,'Segoe UI',Arial,sans-serif!important;letter-spacing:.22em!important;color:var(--muted)!important}
+.identity .edition{font-size:8px!important;letter-spacing:.26em}
+.screen-label,.screen-legend{font-size:8px!important;letter-spacing:.2em}
+.keyboard-caption{font-size:8px!important}
+footer,footer *{font-size:10px!important;letter-spacing:.05em}
+footer{color:var(--muted)!important}
+.activity{font-size:7px!important}
+.knob output{font-size:10px!important}
+.knob .knob-label{font-size:10px!important}
+.size-control{font-size:8px!important}
