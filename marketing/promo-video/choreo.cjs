@@ -20,16 +20,16 @@ for(const block of fac.split('[]{auto v=defaults();').slice(1)){const v=defaults
 const readMidi=require('./midi.cjs');
 const notes=[],bass=[],presetAt=[],ramps=[],drums=[],fx=[],bends=[];
 const N=(t,n,d,v=1)=>notes.push({t,n,d,v});
-const NS1=8,NS2=9;
+const NS1=8,NS2=9,NS3=10;
 const loadPreset=f=>{const x=fs.readFileSync(path.join(__dirname,'user-presets',f),'latin1');const v=defaults();
  for(const m of x.matchAll(/<PARAM id="(\w+)" value="([-\d.e]+)"\/>/g))if(m[1] in v)v[m[1]]=+m[2];return v};
-presets[NS1]=loadPreset('Presset_Newstyle_1.stingpreset');presets[NS2]=loadPreset('Presset_Newstyle_2.stingpreset');
+presets[NS1]=loadPreset('Presset_Newstyle_1.stingpreset');presets[NS2]=loadPreset('Presset_Newstyle_2.stingpreset');presets[NS3]=loadPreset('Presset_Newstyle_3.stingpreset');
 const load=name=>{const m=readMidi(path.join(__dirname,'midi',name+'.mid'));const b0=Math.floor(m.notes[0].beat/4)*4;
  const bars=Math.max(.5,Math.ceil((Math.max(...m.notes.map(n=>n.beat+n.len))-b0-0.05)/2)/2);return {bars,notes:m.notes.map(n=>({beat:n.beat-b0,len:n.len,n:n.n}))}};
-const pat={ns1:load('Presset_Newstyle_1'),ns2:load('Presset_Newstyle_2')};
+const pat={ns1:load('Presset_Newstyle_1'),ns2:load('Presset_Newstyle_2'),ns3:load('Presset_Newstyle_3')};
 // play pattern k from bar b0, looped to fill `bars` bars; lengths as written (overlaps make the mono legato glide)
 function play(k,b0,bars,shift=0){const p=pat[k];for(let r=0;r*p.bars<bars;r++)for(const n of p.notes){const t=bar(b0+r*p.bars)+n.beat*B;if(t>=bar(b0+bars)-1e-6)continue;N(t,n.n+shift,n.len*B)}}
-const P1=presets[NS1],P2=presets[NS2];
+const P1=presets[NS1],P2=presets[NS2],P3=presets[NS3];
 // intro bars 0-2: Newstyle 1 riff through a resonant low-pass opening from 120 Hz (exp ramps sound even)
 presetAt.push({t:0,index:NS1});play('ns1',0,2);
 ramps.push({t0:0,t1:0,id:'filter',from:0,to:0},{t0:0,t1:0,id:'res',from:.8,to:.8},{t0:0,t1:bar(1.9),id:'cut',from:120,to:P1.cut,exp:true});
@@ -42,9 +42,9 @@ ramps.push({t0:bar(6.3),t1:bar(6.3),id:'filter',from:0,to:0},{t0:bar(6.5),t1:bar
 // S3 bars 10-14: Newstyle 2, OSC 1 coarse swept an octave up and back, RING on bar 12, DUAL on bar 13
 presetAt.push({t:bar(10),index:NS2});play('ns2',10,4);
 ramps.push({t0:bar(10.4),t1:bar(11),id:'coarse1',from:P2.coarse1,to:P2.coarse1+12},{t0:bar(11.1),t1:bar(11.8),id:'coarse1',from:P2.coarse1+12,to:P2.coarse1},{t0:bar(12),t1:bar(12),id:'ring',from:1,to:1},{t0:bar(13),t1:bar(13),id:'dual',from:1,to:1});
-// S4 bars 14-18: Newstyle 1, vibrato deepening, LFO2 wave, release growing
-presetAt.push({t:bar(14),index:NS1});play('ns1',14,4);
-ramps.push({t0:bar(14.5),t1:bar(15.5),id:'l1Amt',from:P1.l1Amt,to:.55},{t0:bar(16),t1:bar(16),id:'l2Wave',from:2,to:2},{t0:bar(16.6),t1:bar(17.6),id:'release',from:P1.release,to:.4});
+// S4 bars 14-18: the user's Newstyle 3 (wobbling pito, LFO1 sine on pitch): LFO1 speed pushed up, wave to SQUARE (trill), release growing
+presetAt.push({t:bar(14),index:NS3});play('ns3',14,4);
+ramps.push({t0:bar(14.5),t1:bar(15.5),id:'l1Rate',from:P3.l1Rate,to:12,exp:true},{t0:bar(15.85),t1:bar(15.85),id:'l1Wave',from:1,to:1},{t0:bar(16.6),t1:bar(17.6),id:'release',from:P3.release,to:.4});
 // S5 bars 18-22: Newstyle 2, DRIVE pushed up, then LOW-PASS with the cutoff swept down and back up
 presetAt.push({t:bar(18),index:NS2});play('ns2',18,4);
 ramps.push({t0:bar(18.5),t1:bar(19.8),id:'drive',from:P2.drive,to:20},{t0:bar(20.2),t1:bar(20.2),id:'filter',from:0,to:0},
@@ -64,13 +64,13 @@ captions.push({t0:bar(2.1),t1:bar(5.8),title:'16 VOCES',sub:'Stabs newstyle al i
  {t0:bar(18.1),t1:bar(21.8),title:'DISTORSIÓN',sub:'Hoovers y leads con carácter'},{t0:bar(22.1),t1:bar(25.8),title:'PRESETS NEWSTYLE',sub:'Listos para tu track'});
 // camera keyframes: {t, sel|null, zoom}
 camera.push({t:0,sel:null,zoom:1},{t:bar(2.2),sel:null,zoom:1},{t:bar(2.8),sel:'.toolbar',zoom:1.7},{t:bar(3.0),sel:'#keyboard',zoom:1.6},{t:bar(5.5),sel:'#keyboard',zoom:1.6},{t:bar(5.9),sel:null,zoom:1},{t:bar(6.15),sel:null,zoom:1},{t:bar(6.5),sel:'.panel.filter',zoom:3.0},{t:bar(9.7),sel:'.panel.filter',zoom:3.0},
- {t:bar(9.95),sel:null,zoom:1},{t:bar(10.15),sel:null,zoom:1},{t:bar(10.5),sel:'#osc1',zoom:2.3},{t:bar(13.7),sel:'#osc1',zoom:2.3},{t:bar(13.95),sel:null,zoom:1},{t:bar(14.15),sel:null,zoom:1},{t:bar(14.5),sel:'#lfo1',zoom:2.9},{t:bar(15.6),sel:'#lfo1',zoom:2.9},{t:bar(16.3),sel:'#amp',zoom:2.2},{t:bar(17.7),sel:'#amp',zoom:2.2},
+ {t:bar(9.95),sel:null,zoom:1},{t:bar(10.15),sel:null,zoom:1},{t:bar(10.5),sel:'#osc1',zoom:2.3},{t:bar(13.7),sel:'#osc1',zoom:2.3},{t:bar(13.95),sel:null,zoom:1},{t:bar(14.15),sel:null,zoom:1},{t:bar(14.5),sel:'#lfo1',zoom:2.9},{t:bar(16.0),sel:'#lfo1',zoom:2.9},{t:bar(16.4),sel:'#amp',zoom:2.2},{t:bar(17.7),sel:'#amp',zoom:2.2},
  {t:bar(17.95),sel:null,zoom:1},{t:bar(18.15),sel:null,zoom:1},{t:bar(18.5),sel:'.distortion',zoom:3.2},{t:bar(19.85),sel:'.distortion',zoom:3.2},{t:bar(20.1),sel:'.panel.filter',zoom:3.0},{t:bar(21.6),sel:'.panel.filter',zoom:3.0},{t:bar(21.95),sel:null,zoom:1},{t:bar(22.2),sel:null,zoom:1},{t:bar(22.7),sel:'#keyboard',zoom:1.7},{t:bar(25.6),sel:'#keyboard',zoom:1.7},{t:bar(26),sel:null,zoom:1},{t:bar(28),sel:null,zoom:1});
 C(bar(1.7),null,{x:1.05,y:.6});C(bar(2),'#presets',{click:true});C(bar(3.85),'.key[data-note="65"]',{dy:.3});C(bar(4),'.key[data-note="65"]',{click:true,dy:.3});C(bar(4.85),'.key[data-note="60"]',{dy:.3});C(bar(5),'.key[data-note="60"]',{click:true,dy:.3});C(bar(5.7),'#presets');C(bar(6),'#presets',{click:true});
 C(bar(6.2),'[data-choice=filter] button:nth-child(1)');C(bar(6.3),'[data-choice=filter] button:nth-child(1)',{click:true});C(bar(6.45),'[data-knob=cut] canvas');drag(bar(6.5),bar(7.4),'cut',P1.cut,260);C(bar(7.5),'[data-knob=res] canvas');drag(bar(7.6),bar(8.2),'res',P1.res,.92);C(bar(8.3),'[data-knob=cut] canvas');drag(bar(8.4),bar(9.7),'cut',260,P1.cut);
 C(bar(9.95),'#presets');C(bar(10),'#presets',{click:true});C(bar(10.3),'[data-knob=coarse1] canvas');drag(bar(10.4),bar(11),'coarse1',P2.coarse1,P2.coarse1+12);drag(bar(11.1),bar(11.8),'coarse1',P2.coarse1+12,P2.coarse1);C(bar(11.9),'[data-toggle=ring]');C(bar(12),'[data-toggle=ring]',{click:true});C(bar(12.9),'[data-toggle=dual]');C(bar(13),'[data-toggle=dual]',{click:true});
-C(bar(13.95),'#presets');C(bar(14),'#presets',{click:true});C(bar(14.4),'#lfo1 [data-knob=l1Amt] canvas');drag(bar(14.5),bar(15.5),'l1Amt',P1.l1Amt,.55);C(bar(15.8),'[data-choice=l2Wave] button:nth-child(3)');C(bar(16),'[data-choice=l2Wave] button:nth-child(3)',{click:true});
-C(bar(16.5),'[data-knob=release] canvas');drag(bar(16.6),bar(17.6),'release',P1.release,.4);
+C(bar(13.95),'#presets');C(bar(14),'#presets',{click:true});C(bar(14.4),'#lfo1 [data-knob=l1Rate] canvas');drag(bar(14.5),bar(15.5),'l1Rate',P3.l1Rate,12);C(bar(15.7),'[data-choice=l1Wave] button:nth-child(2)');C(bar(15.85),'[data-choice=l1Wave] button:nth-child(2)',{click:true});
+C(bar(16.5),'[data-knob=release] canvas');drag(bar(16.6),bar(17.6),'release',P3.release,.4);
 C(bar(17.95),'#presets');C(bar(18),'#presets',{click:true});C(bar(18.4),'[data-knob=drive] canvas');drag(bar(18.5),bar(19.8),'drive',P2.drive,20);C(bar(20.05),'[data-choice=filter] button:nth-child(1)');C(bar(20.2),'[data-choice=filter] button:nth-child(1)',{click:true});C(bar(20.25),'[data-knob=cut] canvas');drag(bar(20.3),bar(21),'cut',P2.cut,150);drag(bar(21.1),bar(21.8),'cut',150,P2.cut);
 C(bar(21.75),'#presets');C(bar(22),'#presets',{click:true});
 // S6: the cursor plays the riff on the preview keyboard
