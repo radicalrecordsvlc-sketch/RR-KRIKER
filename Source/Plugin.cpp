@@ -132,7 +132,7 @@ public:
   auto options=juce::WebBrowserComponent::Options{};
   const auto support=uiRuntimeFolder();support.createDirectory();
   const auto loader=support.getChildFile("WebView2Loader.dll");if(!loader.existsAsFile())loader.replaceWithData(BinaryData::WebView2Loader_dll,BinaryData::WebView2Loader_dllSize);
-  options=options.withBackend(juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}.withDLLLocation(loader).withUserDataFolder(support.getChildFile("Profile")))
+  options=options.withBackend(juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}.withDLLLocation(loader).withUserDataFolder(support.getChildFile("Profile")).withBackgroundColour(juce::Colour(0xff0b0709)).withStatusBarDisabled())
    .withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
    .withNativeFunction("uiFrame",[this](const auto& a,auto done){++frames;if(a.size())frameCut=(float)a[0];done(true);})
    .withNativeFunction("uiReady",[this](const auto& a,auto done){++pageLoads;browserLoaded=true;if(a.size())pageToken=a[0].toString();notifyVisibility();done(true);})
@@ -189,7 +189,7 @@ public:
  return d;}
 
  void resized()override{if(web)web->setBounds(getLocalBounds());if(ready)startTimer(180);}
- void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff292a33));g.setColour(juce::Colours::white);g.drawFittedText(web?KRICKER_U8("RADICAL KRICKER — Abriendo interfaz…"):KRICKER_U8("RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime"),getLocalBounds().reduced(30),juce::Justification::centred,2);}
+ void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff0b0709));g.setColour(juce::Colours::white);g.drawFittedText(web?KRICKER_U8("RADICAL KRICKER — Abriendo interfaz…"):KRICKER_U8("RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime"),getLocalBounds().reduced(30),juce::Justification::centred,2);}
 };
 class StingUiSession {
 public:
@@ -214,7 +214,7 @@ public:
  }
  ~StingEditor()override{if(p.uiSession)p.uiSession->detach();}
  void resized()override{if(p.uiSession&&p.uiSession->view->getParentComponent()==this)p.uiSession->view->setBounds(getLocalBounds());}
- void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff292a33));}
+ void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff0b0709));}
 };
 StingProcessor::~StingProcessor(){
  if(uiSession){if(auto* mm=juce::MessageManager::getInstanceWithoutCreating();mm&&!mm->isThisTheMessageThread()){
