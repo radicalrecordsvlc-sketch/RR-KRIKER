@@ -3,6 +3,9 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Windows.Forms;
+using System.Diagnostics;
+using System.Threading;
+using Microsoft.Win32;
 using System.Drawing;
 
 [assembly: AssemblyTitle("Radical Kricker Setup")]
@@ -23,9 +26,18 @@ internal static class Installer
 #else
         bool selfTest = false;
 #endif
+        bool silent = false, wait = false, uninstall = false;
+        foreach (string a in args)
+        {
+            string l = a.ToLowerInvariant();
+            if (l == "--silent" || l == "/s" || l == "/silent") silent = true;
+            else if (l == "--wait") wait = true;
+            else if (l == "--uninstall") uninstall = true;
+        }
+        if (uninstall && !selfTest) return Uninstall(silent);
         string destination = selfTest ? Path.GetFullPath(args[1]) :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles), "VST3");
-        if (!selfTest && !Welcome(destination)) return 0;
+        if (!selfTest && !silent && !Welcome(destination)) return 0;
         const string bundleName = "RADICAL KRICKER.vst3";
         string staging = Path.Combine(destination, "StingSetup-" + Guid.NewGuid().ToString("N"));
         string bundle = Path.Combine(destination, bundleName);
@@ -38,6 +50,7 @@ internal static class Installer
         bool legacyBackedUp = false;
         try
         {
+            if (wait && !selfTest) WaitUntilUnlocked(bundle);
             Directory.CreateDirectory(staging);
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Sting.VST3.zip"))
             using (ZipArchive archive = new ZipArchive(stream, ZipArchiveMode.Read))
@@ -61,7 +74,8 @@ internal static class Installer
                 legacyBackedUp = true;
             }
             Directory.Move(stagedBundle, bundle);
-            if (!selfTest) MessageBox.Show("RADICAL KRICKER instalado en " + destination + "\n\nEn FL Studio: Options > Manage plugins. Activa Verify plugins y Rescan previously verified plugins, y pulsa Find installed plugins.\n\nLos nombres de canales ya guardados y de favoritos pueden conservar Sting: puedes renombrarlos en FL Studio.", "Radical Records Kricker", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (!selfTest) RegisterInstall(bundle);
+            if (!selfTest && !silent) MessageBox.Show("RADICAL KRICKER instalado en " + destination + "\n\nEn FL Studio: Options > Manage plugins. Activa Verify plugins y Rescan previously verified plugins, y pulsa Find installed plugins.\n\nLos nombres de canales ya guardados y de favoritos pueden conservar Sting: puedes renombrarlos en FL Studio.", "Radical Records Kricker", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
         catch (Exception ex)
@@ -75,12 +89,68 @@ internal static class Installer
             if (selfTest) {
                 try { File.WriteAllText(Path.Combine(destination, "setup-error.txt"), ex.ToString()); } catch (IOException) { }
             }
-            else MessageBox.Show(ex.Message, "Instalación de Kricker", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else if (!silent) MessageBox.Show(ex.Message, "Instalación de Kricker", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         finally
         {
             try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch (UnauthorizedAccessException) { } catch (IOException) { }
+        }
+    }
+
+    private const string Version = "0.1.8";
+    private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RadicalKricker";
+
+    // A running DAW keeps the DLL locked: retry for up to 10 minutes (used by auto-update).
+    private static void WaitUntilUnlocked(string bundle)
+    {
+        string dll = Path.Combine(bundle, "Contents", "x86_64-win", "RADICAL KRICKER.vst3");
+        for (int i = 0; i < 600 && File.Exists(dll); i++)
+        {
+            try { using (File.Open(dll, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { return; } }
+            catch (IOException) { Thread.Sleep(1000); }
+        }
+    }
+
+    private static void RegisterInstall(string bundle)
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Radical Records", "Kricker");
+            Directory.CreateDirectory(dir);
+            string self = Path.Combine(dir, "Setup.exe");
+            string me = Assembly.GetExecutingAssembly().Location;
+            if (!string.Equals(me, self, StringComparison.OrdinalIgnoreCase)) File.Copy(me, self, true);
+            using (RegistryKey k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Radical Records\Kricker"))
+            { k.SetValue("Version", Version); k.SetValue("InstallDir", bundle); }
+            using (RegistryKey k = Registry.LocalMachine.CreateSubKey(UninstallKey))
+            {
+                k.SetValue("DisplayName", "RADICAL KRICKER");
+                k.SetValue("DisplayVersion", Version);
+                k.SetValue("Publisher", "Radical Records");
+                k.SetValue("UninstallString", "\"" + self + "\" --uninstall");
+                k.SetValue("QuietUninstallString", "\"" + self + "\" --uninstall --silent");
+                k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1);
+            }
+        }
+        catch (Exception) { /* registration is best-effort; the plugin itself is installed */ }
+    }
+
+    private static int Uninstall(bool silent)
+    {
+        string bundle = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles), "VST3", "RADICAL KRICKER.vst3");
+        try
+        {
+            if (Directory.Exists(bundle)) Directory.Delete(bundle, true);
+            try { Registry.LocalMachine.DeleteSubKeyTree(@"SOFTWARE\Radical Records\Kricker", false); } catch (Exception) { }
+            try { Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false); } catch (Exception) { }
+            if (!silent) MessageBox.Show("RADICAL KRICKER desinstalado.", "Radical Records Kricker", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            if (!silent) MessageBox.Show(ex.Message + "\n\nCierra el DAW e inténtalo de nuevo.", "Desinstalación de Kricker", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
         }
     }
 

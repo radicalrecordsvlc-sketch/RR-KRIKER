@@ -37,7 +37,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" dist/
-          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/
+          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/RADICAL-KRICKER-Setup-windows-x64.exe
           Copy-Item -Recurse -Force build/v017/Standalone dist/Standalone
           Compress-Archive -Path "dist/RADICAL KRICKER.vst3" -DestinationPath dist/RADICAL-KRICKER-VST3-windows-x64.zip
           Compress-Archive -Path dist/Standalone/* -DestinationPath dist/RADICAL-KRICKER-Standalone-windows-x64.zip
@@ -46,7 +46,7 @@ jobs:
         with:
           name: windows-x64
           path: |
-            dist/Radical Kricker Setup.exe
+            dist/RADICAL-KRICKER-Setup-windows-x64.exe
             dist/RADICAL-KRICKER-VST3-windows-x64.zip
             dist/RADICAL-KRICKER-Standalone-windows-x64.zip
       - uses: actions/upload-artifact@v4
@@ -78,11 +78,44 @@ jobs:
           ditto -c -k --keepParent "$VST" "dist/RADICAL-KRICKER-VST3-macos-universal.zip"
           ditto -c -k --keepParent "$APP" "dist/RADICAL-KRICKER-Standalone-macos-universal.zip"
           lipo -info "$VST/Contents/MacOS/"* || true
-          shasum -a 256 dist/*.zip
+          VER=$(grep -m1 -oE 'VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | cut -d' ' -f2)
+          rm -rf pkgroot scripts pkgs; mkdir -p pkgroot/vst3 pkgroot/app scripts pkgs
+          ditto "$VST" "pkgroot/vst3/RADICAL KRICKER.vst3"
+          ditto "$APP" "pkgroot/app/RADICAL KRICKER.app"
+          cat > scripts/postinstall <<'PS'
+          #!/bin/sh
+          xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3" 2>/dev/null
+          xattr -dr com.apple.quarantine "/Applications/RADICAL KRICKER.app" 2>/dev/null
+          exit 0
+          PS
+          sed -i '' 's/^          //' scripts/postinstall
+          chmod +x scripts/postinstall
+          pkgbuild --root pkgroot/vst3 --identifier com.radicalrecords.kricker.vst3 --version "$VER" --install-location "/Library/Audio/Plug-Ins/VST3" --scripts scripts pkgs/vst3.pkg
+          pkgbuild --root pkgroot/app --identifier com.radicalrecords.kricker.app --version "$VER" --install-location "/Applications" pkgs/app.pkg
+          cat > distribution.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <installer-gui-script minSpecVersion="2">
+            <title>RADICAL KRICKER $VER</title>
+            <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+            <domains enable_anywhere="false" enable_localSystem="true"/>
+            <choices-outline><line choice="vst3"/><line choice="app"/></choices-outline>
+            <choice id="vst3" visible="false"><pkg-ref id="com.radicalrecords.kricker.vst3"/></choice>
+            <choice id="app" visible="false"><pkg-ref id="com.radicalrecords.kricker.app"/></choice>
+            <pkg-ref id="com.radicalrecords.kricker.vst3" version="$VER">vst3.pkg</pkg-ref>
+            <pkg-ref id="com.radicalrecords.kricker.app" version="$VER">app.pkg</pkg-ref>
+          </installer-gui-script>
+          EOF
+          sed -i '' 's/^          //' distribution.xml
+          productbuild --distribution distribution.xml --package-path pkgs "dist/RADICAL-KRICKER-Setup-macos.pkg"
+          pkgutil --check-signature dist/RADICAL-KRICKER-Setup-macos.pkg || true
+          pkgutil --payload-files dist/RADICAL-KRICKER-Setup-macos.pkg | head -20 || true
+          shasum -a 256 dist/*
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.pkg
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
@@ -101,13 +134,22 @@ jobs:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           ls -la assets
+          VER="${TAG#v}"
+          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          W=RADICAL-KRICKER-Setup-windows-x64.exe; M=RADICAL-KRICKER-Setup-macos.pkg
+          python3 - "$VER" "$BASE" "$W" "$M" <<'PY'
+          import hashlib,json,sys
+          ver,base,w,m=sys.argv[1:5]
+          h=lambda f:hashlib.sha256(open('assets/'+f,'rb').read()).hexdigest()
+          json.dump({"version":ver,"windows-x64":{"url":base+"/"+w,"sha256":h(w)},"macos":{"url":base+"/"+m,"sha256":h(m)}},open('assets/latest.json','w'),indent=2)
+          PY
           (cd assets && sha256sum * > SHA256SUMS.txt)
           cat > notes.md <<'EOF'
           **Versión de pruebas (pre-release).** Compilada automáticamente en GitHub Actions desde el código de este tag.
 
           ## Descargas
-          - **Windows**: `Radical Kricker Setup.exe` (instalador del VST3), o `RADICAL-KRICKER-VST3-windows-x64.zip` para copiar a mano `RADICAL KRICKER.vst3` a `C:\Program Files\Common Files\VST3`. Requiere WebView2 Runtime. Cierra FL Studio antes de instalar.
-          - **macOS** (universal Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-VST3-macos-universal.zip` → copia `RADICAL KRICKER.vst3` a `/Library/Audio/Plug-Ins/VST3`. Firma *ad-hoc*, sin notarizar: la primera vez macOS lo bloqueará; ejecuta `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3"`.
+          - **Windows (x64)**: `RADICAL-KRICKER-Setup-windows-x64.exe` (instalador: VST3 en `Common Files\\VST3`, desinstalable desde Aplicaciones), o `RADICAL-KRICKER-VST3-windows-x64.zip` para copiar a mano `RADICAL KRICKER.vst3` a `C:\Program Files\Common Files\VST3`. Requiere WebView2 Runtime. Cierra FL Studio antes de instalar.
+          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (instala el VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones; sin firmar: clic derecho → Abrir la primera vez). Alternativa manual: `RADICAL-KRICKER-VST3-macos-universal.zip` → copia `RADICAL KRICKER.vst3` a `/Library/Audio/Plug-Ins/VST3`. Firma *ad-hoc*, sin notarizar: la primera vez macOS lo bloqueará; ejecuta `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3"`.
           - `SHA256SUMS.txt` con las sumas de comprobación.
 
           ## Qué NO está verificado
