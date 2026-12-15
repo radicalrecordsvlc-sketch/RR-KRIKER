@@ -2,7 +2,7 @@
 // captions and camera. build.cjs exports the audio part for render-audio.cpp and capture.cjs plays the rest.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..','..');
-const BPM=161.5,B=60/BPM,BAR=4*B,S16=B/4,bar=n=>n*BAR,FPS=30,DURATION=bar(28);
+const BPM=160,B=60/BPM,BAR=4*B,S16=B/4,bar=n=>n*BAR,FPS=30,DURATION=bar(28);
 // ---- parameters and presets (parsed from the plugin sources, so the promo always matches the real presets)
 const enumNames=fs.readFileSync(path.join(root,'Source/Parameters.h'),'utf8').match(/enum Param \{([^}]*)\}/)[1].split(',').map(s=>s.trim()).filter(Boolean);
 const specSrc=fs.readFileSync(path.join(root,'Source/Parameters.h'),'utf8');
@@ -14,49 +14,37 @@ const presets=[defaults()];
 for(let i=1;i<=7;i++){const body=plugin.match(new RegExp('case '+i+':(.*?)break;'))[1];const v=defaults();for(const m of body.matchAll(/set\((\w+),([-\d.]+)f?\)/g))v[idOf(m[1])]=+m[2];presets.push(v)}
 const fac=fs.readFileSync(path.join(root,'Source/FactoryPresets.h'),'utf8');
 for(const block of fac.split('[]{auto v=defaults();').slice(1)){const v=defaults();for(const m of block.matchAll(/v\[(\w+)\]=([-\d.e]+)f;/g))v[idOf(m[1])]=+m[2];presets.push(v)}
-// ---- music: newstyle melody at 161.5 BPM in A minor, played only by the plugin (no drums)
-// Lead "pito" = Newstyle 2 (shown in the UI, follows the knob moves). Bass = a second Newstyle 2 an octave+ lower.
+// ---- music: the user's newstyle MIDI patterns (midi/FSS2_Midi_1-5.mid, 160 BPM) played as written by the plugin's
+// Newstyle 2 and Newstyle 3 presets. No drums, no bass: only the synth.
+const readMidi=require('./midi.cjs');
 const notes=[],bass=[],presetAt=[],ramps=[],drums=[],fx=[],bends=[];
-const N=(t,n,d,v=1)=>notes.push({t,n,d,v}),Bs=(t,n,d)=>bass.push({t,n,d});
-const NS2=9,NS3=10,P=83; // Newstyle 2 at MIDI 83 sounds A6
-const deg={A:0,B:2,C:3,D:5,E:7,F:8,G:10,Gs:11,a:-12,g:-2,f:-4,e:-5,gs:-1,c2:15,d2:17,e2:19};
-// phrases: [step, degree, length in 16ths]
-const phraseA=[[0,'A',2],[2,'A',1],[3,'A',1],[4,'C',2],[6,'A',1],[7,'A',1],[8,'E',3],[11,'D',1],[12,'C',2],[14,'B',1],[15,'C',1],
-               [16,'A',3],[19,'g',1],[20,'A',2],[22,'A',1],[23,'A',1],[24,'C',2],[26,'B',1],[27,'A',1],[28,'gs',4]];
-const phraseB=[[0,'A',1],[1,'A',1],[2,'C',1],[3,'D',1],[4,'E',2],[6,'E',1],[7,'F',1],[8,'E',2],[10,'D',1],[11,'C',1],[12,'D',2],[14,'C',1],[15,'B',1],
-               [16,'A',4],[20,'C',1],[21,'B',1],[22,'A',1],[23,'gs',1],[24,'A',8]];
-const phraseC=[[0,'E',1],[1,'E',1],[2,'E',1],[3,'F',1],[4,'E',1],[5,'D',1],[6,'C',2],[8,'D',1],[9,'D',1],[10,'D',1],[11,'E',1],[12,'D',1],[13,'C',1],[14,'B',2],
-               [16,'C',1],[17,'C',1],[18,'C',1],[19,'D',1],[20,'C',1],[21,'B',1],[22,'A',2],[24,'B',1],[25,'C',1],[26,'D',1],[27,'E',1],[28,'Gs',2],[30,'A',2]];
-function phrase(b0,ph,shift=0,opts={}){for(const [st,dg,len] of ph){const t=bar(b0)+st*S16,n=P+deg[dg]+shift;N(t,n,len*S16*(len>1?.92:.8));
-  if(len>=4&&opts.slides!==false)bends.push({t:t+S16*(len-1.4),to:-2},{t:t+S16*len*.98,to:0});
-  if(st%16===0&&opts.scoop)bends.push({t:t-0.01,to:-1},{t:t+S16*.6,to:0});}}
-// galloping bass: off-beat 8ths + 16th pickup, following A A F E (and G before the loop)
-function bassline(b0,bars,roots=['a','a','f','e']){for(let b=0;b<bars;b++){const r=47+deg[roots[b%roots.length]]+12;for(let q=0;q<4;q++){const beat=bar(b0+b)+q*B;Bs(beat+S16*2,r,S16*.9);Bs(beat+S16*3,r,S16*.7);}}}
-// intro bars 0-2: Newstyle 3 long note, filter opening
-presetAt.push({t:0,index:NS3});N(0.02,85,bar(2)-0.1,1);ramps.push({t0:0,t1:bar(1.9),id:'cut',from:60,to:3500});bends.push({t:bar(1.6),to:0},{t:bar(1.98),to:-2});
-// S1 bars 2-6: melody A + B with bass
-presetAt.push({t:bar(2),index:NS2});bends.push({t:bar(2)-0.02,to:0});phrase(2,phraseA,0,{scoop:true});phrase(4,phraseB);bassline(2,4);
-// S2 bars 6-10: same melody while CUT is closed and opened by hand
-presetAt.push({t:bar(6),index:NS2});phrase(6,phraseA);phrase(8,phraseC);bassline(6,4,['a','a','f','g']);
+const N=(t,n,d,v=1)=>notes.push({t,n,d,v});
+const NS2=9,NS3=10;
+const pat=[1,2,3,4,5].map(i=>{const m=readMidi(path.join(__dirname,'midi',`FSS2_Midi_${i}.mid`));const b0=Math.floor(m.notes[0].beat/4)*4;
+ const bars=Math.max(1,Math.ceil((Math.max(...m.notes.map(n=>n.beat+n.len))-b0)/4));return {bars,notes:m.notes.map(n=>({beat:n.beat-b0,len:n.len,n:n.n}))}});
+// play pattern k starting at bar b0, repeated to fill `bars` bars
+function play(k,b0,bars,shift=0){const p=pat[k-1];for(let r=0;r*p.bars<bars;r++)for(const n of p.notes){const t=bar(b0+r*p.bars)+n.beat*B;if(t>=bar(b0+bars)-1e-6)continue;N(t,n.n+shift,Math.max(n.len*B*.95,S16*.6))}}
+// intro bars 0-2: Newstyle 3 long G, filter opening
+presetAt.push({t:0,index:NS3});N(0.02,67,bar(2)-0.1,1);ramps.push({t0:0,t1:bar(1.9),id:'cut',from:60,to:3500});bends.push({t:bar(1.6),to:0},{t:bar(1.98),to:-2});
+// S1 bars 2-6: MIDI 1 on Newstyle 2
+presetAt.push({t:bar(2),index:NS2});bends.push({t:bar(2)-0.02,to:0});play(1,2,4);
+// S2 bars 6-10: MIDI 2 while CUT is closed and opened by hand
+presetAt.push({t:bar(6),index:NS2});play(2,6,4);
 ramps.push({t0:bar(6.5),t1:bar(7.5),id:'cut',from:121,to:60},{t0:bar(7.5),t1:bar(9.2),id:'cut',from:60,to:1400},{t0:bar(9.3),t1:bar(9.9),id:'res',from:.59,to:.85});
-// S3 bars 10-14: Newstyle 3 answers, RING on bar 12, DUAL on bar 13
-presetAt.push({t:bar(10),index:NS3});
-const riff3=[[0,85,3],[3,85,1],[4,88,2],[6,85,2],[8,92,3],[11,90,1],[12,88,2],[14,87,2]];
-for(let b=0;b<4;b++)for(const [p,n,l] of riff3)N(bar(10+b)+p*S16,n+(b===3?-2:0),l*S16*.9);
-bassline(10,4,['a','f','g','e']);
+// S3 bars 10-14: MIDI 3 on Newstyle 3, RING on bar 12, DUAL on bar 13
+presetAt.push({t:bar(10),index:NS3});play(3,10,4);
 ramps.push({t0:bar(10.5),t1:bar(11.8),id:'fm',from:.31,to:.7},{t0:bar(12),t1:bar(12),id:'ring',from:1,to:1},{t0:bar(13),t1:bar(13),id:'dual',from:1,to:1});
-// S4 bars 14-18: breakdown, melody alone and slow on Newstyle 3 with deepening vibrato
-presetAt.push({t:bar(14),index:NS3});
-[[0,85,8],[8,88,4],[12,87,4],[16,85,12],[28,83,4],[32,81,8],[40,83,8],[48,80,16]].forEach(([st,n,l])=>N(bar(14)+st*S16+.01,n,l*S16*.95,1));
+// S4 bars 14-18: breakdown: MIDI 1 on Newstyle 3, vibrato deepening, release growing
+presetAt.push({t:bar(14),index:NS3});play(1,14,4);
 ramps.push({t0:bar(14.5),t1:bar(15.5),id:'l1Amt',from:.375,to:.9},{t0:bar(16),t1:bar(16),id:'l2Wave',from:2,to:2},{t0:bar(16.6),t1:bar(17.6),id:'release',from:.0003,to:.5});
-// S5 bars 18-22: melody up a fourth then home, DRIVE pushed from clean to full
-presetAt.push({t:bar(18),index:NS2});bends.push({t:bar(18)-0.02,to:0});phrase(18,phraseA,0,{scoop:true});phrase(20,phraseC);bassline(18,4,['a','a','f','g']);
+// S5 bars 18-22: MIDI 4 on Newstyle 2, DRIVE pushed from clean to full
+presetAt.push({t:bar(18),index:NS2});play(4,18,4);
 ramps.push({t0:bar(18),t1:bar(18),id:'drive',from:4,to:4},{t0:bar(18.5),t1:bar(19.8),id:'drive',from:4,to:36},{t0:bar(20.5),t1:bar(20.5),id:'filter',from:2,to:2});
-// S6 bars 22-26: final, played on the preview keyboard: B then A with the long slide
-presetAt.push({t:bar(22),index:NS2});phrase(22,phraseB,0,{scoop:true});phrase(24,phraseA);bassline(22,4,['a','a','f','e']);
-const riff=[...phraseB.map(([st,d])=>[st,P+deg[d],22]),...phraseA.map(([st,d])=>[st,P+deg[d],24])];
-// outro bars 26-28: last note on Newstyle 3, falling
-presetAt.push({t:bar(26),index:NS3});N(bar(26),85,bar(1.6));bends.push({t:bar(26),to:0},{t:bar(27.6),to:-2});Bs(bar(26),59,bar(1.5));
+// S6 bars 22-26: MIDI 5 then MIDI 2, played on the preview keyboard
+presetAt.push({t:bar(22),index:NS2});play(5,22,2);play(2,24,2);
+const riff=notes.filter(n=>n.t>=bar(22)-1e-6&&n.t<bar(26)).map(n=>[n.t,n.n]);
+// outro bars 26-28: last long G on Newstyle 3, falling
+presetAt.push({t:bar(26),index:NS3});N(bar(26),55,bar(1.6));bends.push({t:bar(26),to:0},{t:bar(27.6),to:-2});
 // ---- cursor, camera and captions
 const cursor=[],captions=[],camera=[];
 const C=(t,sel,o={})=>cursor.push({t,sel,...o});
@@ -77,7 +65,7 @@ C(bar(17.95),'#presets');C(bar(18),'#presets',{click:true});C(bar(18.4),'[data-k
 C(bar(21.75),'#presets');C(bar(22),'#presets',{click:true});
 // S6: the cursor plays the riff on the preview keyboard
 const fold=n=>{while(n>71)n-=12;while(n<48)n+=12;return n},blk=n=>[1,3,6,8,10].includes(n%12)?.25:.35;
-for(const [st,n,b0] of riff){if(st%4!==0)continue;const note=fold(n),t=bar(b0)+st*S16;C(t-0.07,`.key[data-note="${note}"]`,{dy:blk(note)});C(t,`.key[data-note="${note}"]`,{click:true,silent:true,dy:blk(note)})}
+{let lastT=-1;for(const [t,n] of riff){if(t-lastT<B*.45)continue;lastT=t;const note=fold(n);C(t-0.07,`.key[data-note="${note}"]`,{dy:blk(note)});C(t,`.key[data-note="${note}"]`,{click:true,silent:true,dy:blk(note)})}}
 C(bar(26),null,{x:1.1,y:1.1});
 // FX: clicks at cursor clicks, whooshes before camera moves and sections, impacts
 for(const c of cursor)if(c.click&&!c.silent)fx.push({t:c.t,type:'click'});

@@ -24,7 +24,7 @@ int main(int argc,char** argv){
  std::vector<Ev> offs;for(auto& e:ev){if(e.kind=='N')offs.push_back({e.t+e.b,'O',e.a,0,0,""});if(e.kind=='M')offs.push_back({e.t+e.b,'Q',e.a,0,0,""});}ev.insert(ev.end(),offs.begin(),offs.end());
  std::stable_sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.t<y.t||(x.t==y.t&&(x.kind=='O'||x.kind=='Q')&&!(y.kind=='O'||y.kind=='Q'));});
  const size_t total=(size_t)(end*SR)+(size_t)SR*2;std::vector<float> sL(total),sR(total),bL(total),bR(total),dL(total),fxL(total),fxR(total);
- Engine e;e.bpm=161.5;Engine eb;eb.bpm=161.5;bool prepared=false,bprep=false;size_t k=0;
+ Engine e;e.bpm=160;Engine eb;eb.bpm=160;bool prepared=false,bprep=false;size_t k=0;
  for(size_t n=0;n<total;n++){const double t=n/SR;
   while(k<ev.size()&&ev[k].t<=t){auto& x=ev[k++];
    if(x.kind=='V'){e.values[(size_t)x.a]=(float)x.b;}
