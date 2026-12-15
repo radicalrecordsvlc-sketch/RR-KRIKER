@@ -15,7 +15,7 @@ if(NOT WEBVIEW2_DIR)
  endif()
 endif()
 add_subdirectory("${JUCE_DIR}" juce)
-juce_add_binary_data(StingAssets SOURCES Web/index.html Web/style.css Web/modern.css Web/schema.js Web/app.js Web/license.js Web/update.js "${WEBVIEW2_DIR}/x64/WebView2Loader.dll")
+juce_add_binary_data(StingAssets SOURCES Web/index.html Web/style.css Web/modern.css Web/schema.js Web/app.js Web/license.js Web/update.js Web/theme.css Web/img/logo_emblem.png Web/img/logo_banner.png Web/img/Inter-Bold.otf "${WEBVIEW2_DIR}/x64/WebView2Loader.dll")
 juce_add_plugin(Sting COMPANY_NAME "Radical Records" BUNDLE_ID com.radicalrecords.sting PLUGIN_MANUFACTURER_CODE RRec PLUGIN_CODE Rst1
  PRODUCT_NAME "RADICAL KRICKER" PLUGIN_NAME "RADICAL KRICKER" DESCRIPTION "RADICAL KRICKER" FORMATS VST3 Standalone IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
  EDITOR_WANTS_KEYBOARD_FOCUS FALSE COPY_PLUGIN_AFTER_BUILD FALSE)
