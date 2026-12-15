@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include "Engine.h"
+#include "License.h"
 class StingUiSession;
 class StingEditor;
 class StingProcessor final:public juce::AudioProcessor {
@@ -9,6 +10,7 @@ public:
  ~StingProcessor() override;
  juce::var uiDiagnostics() const;
  juce::AudioProcessorValueTreeState state;
+ kricker::LicenseManager license;
  juce::MidiKeyboardState keyboard;
  void prepareToPlay(double,int)override;
  void releaseResources()override{}

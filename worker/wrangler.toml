@@ -1,0 +1,9 @@
+name = "kricker-license"
+main = "kricker-license.js"
+compatibility_date = "2026-01-01"
+
+# Create the namespace once:  npx wrangler kv namespace create LICENSES
+# then paste the id it prints below. Never put secrets in this file.
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "<ID_DEL_NAMESPACE>"
