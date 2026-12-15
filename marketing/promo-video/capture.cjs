@@ -19,6 +19,11 @@ const server=http.createServer((req,res)=>{const u=(req.url||'/').split('?')[0];
  try{const p=await b.newPage({viewport:{width:W,height:H},deviceScaleFactor:1});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
   await p.addInitScript(()=>localStorage.setItem('kricker.lang','es'));
   await p.goto('http://127.0.0.1:'+PORT+'/');await p.waitForFunction(()=>window.__promoReady===true,{},{timeout:15000});
+  // snapshots of each module panel for the exploded-view intro (taken once, before any frame)
+  { await p.evaluate(()=>{for(const id of ['ov','chassis','sheen'])document.getElementById(id).style.visibility='hidden';const cam=document.getElementById('cam');cam.style.transform='none';cam.style.filter='none';document.getElementById('instrument').style.webkitBoxReflect='none'});
+    const list=[];for(const sel of ['.toolbar','.panel.filter','.panel.oscillators','#lfo1','#lfo2','#amp','#filter-env','.distortion','#keyboard']){const e=await p.$(sel);if(!e)continue;const bb=await e.boundingBox();if(!bb)continue;
+     list.push({x:bb.x,y:bb.y,w:bb.width,h:bb.height,src:'data:image/png;base64,'+(await e.screenshot({type:'png'})).toString('base64')})}
+    await p.evaluate(l=>{window.__shots=l;for(const id of ['ov','chassis','sheen'])document.getElementById(id).style.visibility='';document.getElementById('instrument').style.webkitBoxReflect=''},list) }
   const t0=Date.now();
   for(let f=from;f<to;f++){await p.evaluate(T=>window.__promoFrame(T),f/c.FPS);await p.screenshot({path:path.join(frames,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:93});
    if(f%150===0)console.log('frame',f,'/',total,((Date.now()-t0)/1000).toFixed(0)+'s')}
