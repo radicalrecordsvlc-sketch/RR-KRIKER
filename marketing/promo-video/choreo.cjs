@@ -88,9 +88,12 @@ const fillBars=[9,17,25];
 for(let b=bar(2);b<bar(26)-1e-6;b+=B){const beat=Math.round((b-bar(2))/B);const barNo=2+Math.floor(beat/4),inBar=beat%4;
  if(fillBars.includes(barNo))continue;drums.push({t:b,type:'kicksample',v:inBar===0?1:.94});}
 for(const f of fillBars)drums.push({t:bar(f),type:'fillsample',v:1.25});
+// VISUAL FX: waveform tunnel inside the oscilloscope during each drum fill; macro shots of the knob being turned
+const tunnels=fillBars.map(b=>({t0:bar(b),t1:bar(b+1)}));
+const macros=[{t0:bar(6.5),t1:bar(7.4),knob:'cut',label:'CUT',unit:'Hz'},{t0:bar(18.5),t1:bar(19.8),knob:'drive',label:'DRIVE',unit:'dB'}];
 drums.push({t:bar(26),type:'kicksample',v:1});
 const keyboardNotes=notes.filter(n=>n.t>=bar(22)&&n.t<bar(26));
-module.exports={bass,bends,BPM,B,BAR,bar,FPS,DURATION,specs,presets,notes,presetAt,ramps,drums,fx,cursor,captions,camera,keyboardNotes};
+module.exports={tunnels,macros,bass,bends,BPM,B,BAR,bar,FPS,DURATION,specs,presets,notes,presetAt,ramps,drums,fx,cursor,captions,camera,keyboardNotes};
 // Parameter values at time t: the active preset plus any ramps since it was loaded (same rule for audio and UI).
 module.exports.valuesAt=function(t){const m=module.exports;let p=m.presetAt[0];for(const e of m.presetAt)if(e.t<=t)p=e;
  const v={...m.presets[p.index]};for(const r of m.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.exp?r.from*Math.pow(r.to/r.from,k):r.from+(r.to-r.from)*k}return {values:v,patch:p.index}};

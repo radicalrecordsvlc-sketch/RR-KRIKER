@@ -89,8 +89,88 @@
    <div class="card" id="outro"><img class="em" src="logo_emblem.png"><div class="logo" style="font-size:170px">RADICAL<br><b>KRICKER</b></div><div class="tag">VST3 · WINDOWS · MACOS</div><div class="cta">DEMO GRATIS 7 DÍAS</div><div class="url">payhip.com/b/RfxtX</div></div>
    <div class="flash"></div><div class="scan"></div>${cursorSvg}`;document.body.appendChild(ov);
   for(let i=0;i<6;i++){const r=document.createElement('div');r.className='ripple';ov.appendChild(r);ripples.push(r)}
+  buildTunnel();buildMacro();
   cursorEl=ov.querySelector('#cursor');capEl=ov.querySelector('#cap');intro=ov.querySelector('#intro');outro=ov.querySelector('#outro');flash=ov.querySelector('.flash');
   for(const k of D.camera)if(k.sel)rectOf(k.sel);window.__promoReady=true}
+
+ // ---- waveform tunnel (inside the oscilloscope during the drum fills)
+ let tun,tunWorld,tunCore,rings=[],streaks=[];const TR=640,TN=30,TSP=250,TDEPTH=TN*TSP,TSPEED=3400;
+ function buildTunnel(){tun=document.createElement('div');tun.id='tun';
+  tun.style.cssText='position:absolute;inset:0;perspective:900px;perspective-origin:50% 48%;opacity:0;overflow:hidden;background:radial-gradient(circle at 50% 48%,#3a0a14,#0a0306 55%,#030102 80%)';
+  tunCore=document.createElement('div');tunCore.style.cssText='position:absolute;left:50%;top:48%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffb3bd 6%,#ff1f3a 18%,rgba(255,31,58,.25) 40%,transparent 68%);mix-blend-mode:screen';
+  tunWorld=document.createElement('div');tunWorld.style.cssText='position:absolute;left:50%;top:48%;transform-style:preserve-3d';
+  const ns='http://www.w3.org/2000/svg';
+  for(let i=0;i<TN;i++){const svg=document.createElementNS(ns,'svg');const S=TR*2.8;svg.setAttribute('width',S);svg.setAttribute('height',S);svg.setAttribute('viewBox',`${-S/2} ${-S/2} ${S} ${S}`);
+   svg.style.cssText=`position:absolute;left:${-S/2}px;top:${-S/2}px;overflow:visible`;const pl=document.createElementNS(ns,'polyline');pl.setAttribute('fill','none');
+   const hot=i%4===0;pl.setAttribute('stroke',hot?'#ffe0e5':'#ff1f3a');pl.setAttribute('stroke-width',hot?5:9);pl.setAttribute('stroke-linejoin','round');pl.style.filter=`drop-shadow(0 0 ${hot?10:16}px #ff1f3a)`;
+   svg.appendChild(pl);tunWorld.appendChild(svg);rings.push({svg,pl})}
+  for(let i=0;i<70;i++){const d=document.createElement('div');const a=i*2.39996,r=TR*(1.05+((i*37)%40)/100);
+   d.style.cssText=`position:absolute;width:6px;height:${90+(i*13)%120}px;left:${Math.cos(a)*r-3}px;top:${Math.sin(a)*r}px;background:linear-gradient(rgba(255,120,140,.9),transparent);border-radius:3px;transform-origin:3px 0`;
+   tunWorld.appendChild(d);streaks.push({el:d,a,off:(i*331)%TDEPTH})}
+  tun.appendChild(tunCore);tun.appendChild(tunWorld);ov.insertBefore(tun,ov.firstChild)}
+ function scopeAt(t){const m=D.meters[clamp(Math.round(t*D.fps),0,D.meters.length-1)];return m||[0,0,[]]}
+ function updateTunnel(t){let w=null;for(const k of D.tunnels||[])if(t>=k.t0-0.05&&t<k.t1)w=k;const stage=document.getElementById('stage');
+  if(!w){tun.style.opacity=0;stage.style.transform='';return 0}
+  const u=t-w.t0,dur=w.t1-w.t0;const ein=ease(clamp(u/0.32,0,1)),eout=ease(clamp((u-(dur-0.22))/0.22,0,1));
+  // dive: zoom the whole stage into the oscilloscope as it sits on screen right now, then burst back out
+  const sc=document.getElementById('scope').getBoundingClientRect();stage.style.transformOrigin=`${sc.left+sc.width/2}px ${sc.top+sc.height/2}px`;
+  stage.style.transform=`scale(${1+11*ein*ein*(1-eout)})`;
+  const op=clamp((u-0.16)/0.16,0,1)*(1-eout);tun.style.opacity=op.toFixed(3);
+  const travel=u*TSPEED;const pk=scopeAt(t);const peak=Math.max(pk[0],pk[1]);
+  tunWorld.style.transform=`scale(${1+eout*1.8}) rotateZ(${u*24}deg)`;
+  tunCore.style.opacity=(.35+peak*.9).toFixed(2);tunCore.style.transform=`scale(${.55+peak*.7})`;
+  rings.forEach((r,i)=>{const pos=((i*TSP+travel)%TDEPTH+TDEPTH)%TDEPTH,z=-TDEPTH+pos+500;const age=(-z)/TSPEED;const sc=scopeAt(t-age*0.9)[2]||[];const n=sc.length||1;
+   const pts=[];for(let a=0;a<=120;a++){const th=a/120*Math.PI*2;let v=0;if(sc.length){const c0=Math.floor(a/120*(n-1));let m=0;for(let q=-3;q<=3;q++){m+=sc[clamp(c0+q,0,n-1)]}v=m/7}const rr=TR*(1+.4*v+.035*Math.sin(th*6+i));pts.push((Math.cos(th)*rr).toFixed(1)+','+(Math.sin(th)*rr).toFixed(1))}
+   r.pl.setAttribute('points',pts.join(' '));const fade=clamp((z+TDEPTH)/1800,0,1)*clamp((420-z)/400,0,1);r.svg.style.opacity=fade.toFixed(3);
+   r.svg.style.transform=`translateZ(${z.toFixed(1)}px) rotateZ(${i*7}deg)`});
+  streaks.forEach(o=>{const pos=((o.off+travel*1.6)%TDEPTH+TDEPTH)%TDEPTH,z=-TDEPTH+pos+400;o.el.style.transform=`translateZ(${z.toFixed(1)}px) rotateZ(${(o.a*57.3+90).toFixed(1)}deg)`;o.el.style.opacity=(clamp((z+TDEPTH)/2000,0,1)*.8).toFixed(2)});
+  return op}
+ // ---- macro shot of a knob being turned: machined metal knob, knurled skirt, LED ring, engraved scale, LCD readout
+ let mac,macKnobRot=[],macPointer,macLeds=[],macLabel,macVal,macMin,macMax,macTitle,macDust=[];const MR=230;
+ function buildMacro(){mac=document.createElement('div');mac.id='mac';mac.style.cssText='position:absolute;inset:0;perspective:1300px;perspective-origin:50% 40%;opacity:0;overflow:hidden';
+  let h=`<div class="mplate" style="position:absolute;left:50%;top:47%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(52deg) rotateZ(-10deg)">`;
+  // brushed metal panel with soft edges
+  h+=`<div style="position:absolute;left:-760px;top:-760px;width:1520px;height:1520px;border-radius:50%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),radial-gradient(circle at 46% 42%,#2c2427,#151013 45%,#080506 72%);-webkit-mask:radial-gradient(circle,#000 52%,transparent 71%)"></div>`;
+  // engraved scale: 41 ticks
+  for(let i=0;i<=40;i++){const a=-135+270*i/40,big=i%5===0;h+=`<div style="position:absolute;left:-2px;top:${-(MR+118)}px;width:${big?5:3}px;height:${big?36:20}px;margin-left:${big?-1:0}px;background:${big?'#e8dfe1':'#8d8386'};border-radius:2px;transform-origin:2px ${MR+118}px;transform:rotate(${a}deg);box-shadow:0 1px 0 rgba(0,0,0,.8)"></div>`}
+  h+=`<div class="mmin" style="position:absolute;left:${-MR-150}px;top:${MR+70}px;font:800 30px Arial;color:#cfc5c8;letter-spacing:.08em"></div><div class="mmax" style="position:absolute;left:${MR+60}px;top:${MR+70}px;font:800 30px Arial;color:#cfc5c8;letter-spacing:.08em"></div>`;
+  h+=`<div class="mtitle" style="position:absolute;left:-300px;width:600px;top:${-MR-230}px;text-align:center;font:900 italic 64px Arial;letter-spacing:.18em;color:#1a1416;text-shadow:0 2px 0 rgba(255,255,255,.12),0 -1px 0 rgba(0,0,0,.9)"></div>`;
+  // screws
+  for(const [x,y] of [[-520,-380],[520,-380],[-520,420],[520,420]])h+=`<div style="position:absolute;left:${x-22}px;top:${y-22}px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8a8285,#2a2426 60%,#120e10);box-shadow:0 3px 6px #000,inset 0 0 0 2px #0b0809"><div style="position:absolute;left:8px;right:8px;top:20px;height:4px;background:#0b0809;transform:rotate(${x*.07}deg)"></div></div>`;
+  // LED ring: 33 segments
+  for(let i=0;i<33;i++){const a=-135+270*i/32;h+=`<div class="mled" style="position:absolute;left:-5px;top:${-(MR+62)}px;width:10px;height:26px;border-radius:5px;transform-origin:5px ${MR+62}px;transform:rotate(${a}deg)"></div>`}
+  // contact shadow
+  h+=`<div style="position:absolute;left:${-MR-40}px;top:${-MR-10}px;width:${2*MR+80}px;height:${2*MR+80}px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.85) 40%,transparent 70%);filter:blur(14px)"></div>`;
+  // knurled skirt: stacked discs
+  for(let i=0;i<40;i++){const z=i*3.2;h+=`<div class="mrot" style="position:absolute;left:${-MR}px;top:${-MR}px;width:${2*MR}px;height:${2*MR}px;border-radius:50%;transform:translateZ(${z}px);background:repeating-conic-gradient(#0f0d0e 0 1.1deg,#4a4447 1.1deg 1.7deg,#1c191a 1.7deg 2.4deg);filter:brightness(${(.35+i/58).toFixed(2)})"></div>`}
+  // chamfer ring, cap with concentric brushing, pointer, fixed specular light
+  h+=`<div style="position:absolute;left:${-MR}px;top:${-MR}px;width:${2*MR}px;height:${2*MR}px;border-radius:50%;transform:translateZ(130px);background:conic-gradient(from 200deg,#2a2628,#d9d2d4 40deg,#4a4547 90deg,#141213 180deg,#6b6567 250deg,#e9e3e5 300deg,#2a2628);box-shadow:0 0 28px rgba(255,31,58,.45)"></div>`;
+  h+=`<div class="mrot" style="position:absolute;left:${-MR+20}px;top:${-MR+20}px;width:${2*MR-40}px;height:${2*MR-40}px;border-radius:50%;transform:translateZ(131px);background:repeating-radial-gradient(circle,#1d1a1b 0 1.5px,#272325 1.5px 3px),#1d1a1b;box-shadow:inset 0 0 30px rgba(0,0,0,.9)">
+     <div class="mptr" style="position:absolute;left:50%;top:14px;width:16px;height:120px;margin-left:-8px;border-radius:8px;background:#0b0809;box-shadow:inset 0 2px 4px #000"><div style="position:absolute;left:4px;right:4px;top:4px;bottom:10px;border-radius:4px;background:#ff1f3a;box-shadow:0 0 16px #ff1f3a,0 0 4px #fff"></div></div>
+     <div style="position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a3537,#141213);box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.08)"></div></div>`;
+  h+=`<div style="position:absolute;left:${-MR+20}px;top:${-MR+20}px;width:${2*MR-40}px;height:${2*MR-40}px;border-radius:50%;transform:translateZ(132px);background:conic-gradient(from 310deg,transparent,rgba(255,255,255,.16) 18deg,transparent 46deg,transparent 160deg,rgba(255,200,210,.10) 185deg,transparent 215deg)"></div>`;
+  h+='</div>';
+  // floating dust in front of the lens
+  for(let i=0;i<34;i++)h+=`<div class="mdust" style="position:absolute;width:${3+(i*7)%9}px;height:${3+(i*7)%9}px;border-radius:50%;background:rgba(255,190,200,.55);filter:blur(${(i*3)%5}px)"></div>`;
+  // LCD readout
+  h+=`<div style="position:absolute;left:50%;top:1340px;transform:translateX(-50%);padding:18px 46px;border-radius:14px;background:linear-gradient(#170709,#0b0405);border:2px solid rgba(255,40,70,.6);box-shadow:0 0 40px rgba(255,31,58,.45),inset 0 0 30px rgba(255,31,58,.15);display:flex;gap:30px;align-items:baseline;white-space:nowrap">
+     <span class="mlabel" style="font:900 italic 58px Arial;letter-spacing:.12em;color:#fff;text-shadow:0 0 18px #ff1f3a"></span><span class="mval" style="font:700 70px 'Courier New',monospace;color:#ff4a62;text-shadow:0 0 20px #ff1f3a"></span></div>`;
+  mac.innerHTML=h;ov.insertBefore(mac,ov.firstChild.nextSibling);
+  macKnobRot=[...mac.querySelectorAll('.mrot')];macLeds=[...mac.querySelectorAll('.mled')];macLabel=mac.querySelector('.mlabel');macVal=mac.querySelector('.mval');macMin=mac.querySelector('.mmin');macMax=mac.querySelector('.mmax');macTitle=mac.querySelector('.mtitle');macDust=[...mac.querySelectorAll('.mdust')]}
+ const fmtVal=(id,v)=>id==='cut'?(v>=1000?(v/1000).toFixed(2)+' kHz':Math.round(v)+' Hz'):id==='drive'?v.toFixed(1)+' dB':v.toFixed(2);
+ const normOf=(id,v)=>{const s=D.specs.find(s=>s.id===id);const k=clamp((v-s.min)/(s.max-s.min),0,1);return id==='cut'?Math.pow(k,.25):k};
+ function updateMacro(t){let w=null;for(const k of D.macros||[])if(t>=k.t0-0.3&&t<k.t1+0.3)w=k;if(!w){mac.style.opacity=0;return 0}
+  const a=Math.min(ease(clamp((t-(w.t0-0.3))/0.3,0,1)),ease(clamp((w.t1+0.3-t)/0.3,0,1)));mac.style.opacity=a.toFixed(3);
+  cam.style.filter=`blur(${(9*a).toFixed(1)}px) brightness(${(1-.45*a).toFixed(2)})`;
+  const v=valuesAt(t).v[w.knob],n=normOf(w.knob,v),ang=-135+270*n;const s=D.specs.find(s=>s.id===w.knob);
+  macKnobRot.forEach(e=>{const base=e.style.transform.replace(/ ?rotate\([^)]*\)/,'');e.style.transform=base+` rotate(${ang.toFixed(2)}deg)`});
+  macLeds.forEach((e,i)=>{const on=i/32<=n+1e-6;e.style.background=on?'#ff1f3a':'#2a0c11';e.style.boxShadow=on?'0 0 14px #ff1f3a,0 0 3px #fff':'inset 0 1px 2px #000'});
+  macLabel.textContent=w.label;macVal.textContent=fmtVal(w.knob,v);macTitle.textContent=w.label;macMin.textContent=w.knob==='cut'?'20':String(s.min);macMax.textContent=w.knob==='cut'?'20k':String(s.max);
+  mac.querySelector('.mplate').style.transform=`rotateX(${52+Math.sin(t*.7)*3}deg) rotateZ(${-10+Math.sin(t*.5)*4}deg) scale(${1+.06*a})`;
+  macDust.forEach((d,i)=>{const x=(i*173%1080+Math.sin(t*.6+i)*30+t*12*(1+i%3))%1080,y=(i*311%1920-t*25*(1+i%2)+1920*4)%1920;d.style.left=x+'px';d.style.top=y+'px';d.style.opacity=(.25+.35*Math.sin(t*1.3+i)).toFixed(2)});
+  // the cursor grabs the knob's rim and is dragged along with the pointer
+  const r=Math.PI/180*(ang-90-10);const cx=540+Math.cos(r)*300,cy=860+Math.sin(r)*150;cursorEl.style.transform=`translate(${cx}px,${cy}px) scale(${(1+1.6*a).toFixed(2)})`;
+  return a}
  const clicks=K.filter(k=>k.click).map(k=>k.t);
  function keysAt(t){const on=new Set();for(const n of active(t)){let m=n.n;while(m<48)m+=12;while(m>71)m-=12;on.add(m)}for(const k of document.querySelectorAll('.key')){k.classList.toggle('on',on.has(+k.dataset.note))}}
  window.__promoFrame=async function(t){T=t;const bar=D.bar;
@@ -127,6 +207,8 @@
   if(t>=bar*26){const a=t-bar*26;outro.style.opacity=Math.min(1,a/.3);const s=a<.15?1.3-a/.15*.3:1;outro.querySelector('.logo').style.transform=`scale(${s})`;
    outro.querySelector('.cta').style.opacity=clamp((a-.6)/.3,0,1);outro.querySelector('.url').style.opacity=clamp((a-.9)/.3,0,1);outro.querySelector('.tag').style.opacity=clamp((a-.3)/.3,0,1)}else outro.style.opacity=0;
   { const h=ov.querySelector('#hdr');const z=camTransform(t).z;h.style.opacity=(t>bar*2.4&&t<bar*26?Math.max(0,1-(z-1)*5):0).toFixed(2); }
+  // 3D effects: waveform tunnel in the drum fills, knob macro shots
+  { const to=updateTunnel(t),mo=updateMacro(t);if(to>0){cursorEl.style.opacity=(1-to).toFixed(2);capEl.style.opacity=(+capEl.style.opacity*(1-to)).toFixed(2)}if(mo>0.5){capEl.style.opacity=0;ov.querySelector('#capbg').style.opacity=0}const hd=ov.querySelector('#hdr');hd.style.opacity=(+hd.style.opacity*(1-Math.max(to,mo))).toFixed(2) }
   // flashes on impacts and section changes
   let fl=0;for(const ft of [bar,bar*26,bar*2,bar*6,bar*10,bar*14,bar*18,bar*22]){const d=t-ft;if(d>=0&&d<.25)fl=Math.max(fl,(1-d/.25)*(ft===bar||ft===bar*26?.55:.22))}flash.style.opacity=fl;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true};

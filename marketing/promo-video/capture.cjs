@@ -2,12 +2,12 @@
 // a mocked JUCE backend returns the parameter values, meters and scope of the rendered soundtrack at time T,
 // and an overlay draws the cursor, camera moves, captions, intro and end card. Usage: node capture.cjs [fromFrame] [toFrame]
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const c=require('./choreo.cjs'),root=path.resolve(__dirname,'..','..'),build=path.join(__dirname,'build'),frames=path.join(build,'frames');
+const c=require('./choreo.cjs'),root=path.resolve(__dirname,'..','..'),build=path.join(__dirname,'build'),frames=process.env.FRAMES_DIR||path.join(build,'frames');
 const W=1080,H=1920,total=Math.round(c.DURATION*c.FPS);
 const from=+(process.argv[2]||0),to=+(process.argv[3]||total),PORT=9890+Math.floor(from/10)%500;
 fs.mkdirSync(frames,{recursive:true});
 const data={fps:c.FPS,duration:c.DURATION,bar:c.BAR,beat:c.B,presets:c.presets,presetAt:c.presetAt,ramps:c.ramps,notes:c.notes,cursor:c.cursor,captions:c.captions,camera:c.camera,
- specs:c.specs,drums:c.drums.filter(d=>d.type==='kick').map(d=>d.t),meters:JSON.parse(fs.readFileSync(path.join(build,'meters.json'),'utf8'))};
+ specs:c.specs,drums:c.drums.filter(d=>d.type==='kicksample').map(d=>d.t),tunnels:c.tunnels,macros:c.macros,meters:JSON.parse(fs.readFileSync(path.join(build,'meters.json'),'utf8'))};
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json'};
 const server=http.createServer((req,res)=>{const u=(req.url||'/').split('?')[0];
  if(u==='/__promo.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(data))}
