@@ -100,3 +100,9 @@ button:disabled,select:disabled{opacity:.4;cursor:default}
 .lfo .destinations button,.lfo .toggle-pair button{height:17px;font-size:7px;padding:0 8px}
 .lfo .destinations{gap:3px}
 .lfo h2{padding-top:0;padding-bottom:0}
+.osc .wave-buttons button{height:26px}
+.size-control select{width:68px!important}
+.lfo .wave-buttons button{height:22px}
+.lfo .destinations button,.lfo .toggle-pair button{height:15px;line-height:13px;font-size:7px;padding:0 7px}
+.lfo .destinations{gap:2px}.lfo .toggle-pair{gap:3px}
+.sync-division{height:20px}
