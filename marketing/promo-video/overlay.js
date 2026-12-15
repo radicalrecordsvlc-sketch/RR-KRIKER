@@ -4,7 +4,7 @@
  const x=new XMLHttpRequest();x.open('GET','/__promo.json',false);x.send();const D=JSON.parse(x.responseText);
  let T=0;const eOut=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),4),eIn=k=>Math.pow(Math.max(0,Math.min(1,k)),3);const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
  function valuesAt(t){let p=D.presetAt[0];for(const e of D.presetAt)if(e.t<=t)p=e;const v={...D.presets[p.index]};
-  for(const r of D.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.from+(r.to-r.from)*k}return {v,patch:p.index}}
+  for(const r of D.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.exp?r.from*Math.pow(r.to/r.from,k):r.from+(r.to-r.from)*k}return {v,patch:p.index}}
  const active=t=>D.notes.filter(n=>n.t<=t&&t<n.t+n.d);
  function snapshot(){const {v,patch}=valuesAt(T),m=D.meters[clamp(Math.round(T*D.fps),0,D.meters.length-1)]||[0,0,[]],a=active(T);
   return Object.assign({},v,{patch,tempo:140,voices:Math.min(16,a.length),peak:Math.max(m[0],m[1]),peakL:m[0],peakR:m[1],scope:m[2],midiActivity:D.notes.filter(n=>n.t<=T).length})}

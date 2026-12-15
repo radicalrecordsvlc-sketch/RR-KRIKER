@@ -30,44 +30,48 @@ const pat={ns1:load('Presset_Newstyle_1'),ns2:load('Presset_Newstyle_2')};
 // play pattern k from bar b0, looped to fill `bars` bars; lengths as written (overlaps make the mono legato glide)
 function play(k,b0,bars,shift=0){const p=pat[k];for(let r=0;r*p.bars<bars;r++)for(const n of p.notes){const t=bar(b0+r*p.bars)+n.beat*B;if(t>=bar(b0+bars)-1e-6)continue;N(t,n.n+shift,n.len*B)}}
 const P1=presets[NS1],P2=presets[NS2];
-// intro bars 0-2: Newstyle 1 riff, filter opening
-presetAt.push({t:0,index:NS1});play('ns1',0,2);ramps.push({t0:0,t1:bar(1.9),id:'cut',from:300,to:P1.cut});
-// S1 bars 2-6: Newstyle 2 with its MIDI, as saved
-presetAt.push({t:bar(2),index:NS2});play('ns2',2,4);
-// S2 bars 6-10: Newstyle 1, CUT closed and opened by hand, then resonance up
+// intro bars 0-2: Newstyle 1 riff through a resonant low-pass opening from 120 Hz (exp ramps sound even)
+presetAt.push({t:0,index:NS1});play('ns1',0,2);
+ramps.push({t0:0,t1:0,id:'filter',from:0,to:0},{t0:0,t1:0,id:'res',from:.8,to:.8},{t0:0,t1:bar(1.9),id:'cut',from:120,to:P1.cut,exp:true});
+// S1 bars 2-6: Newstyle 2 with its MIDI; the cursor's keyboard clicks move the riff: F at bar 4 (+5), back to C at bar 5
+presetAt.push({t:bar(2),index:NS2});play('ns2',2,2);play('ns2',4,1,5);play('ns2',5,1);
+// S2 bars 6-10: Newstyle 1 into LP, cutoff closed, resonance up while it is closed, then the resonant sweep opens
 presetAt.push({t:bar(6),index:NS1});play('ns1',6,4);
-ramps.push({t0:bar(6.5),t1:bar(7.5),id:'cut',from:P1.cut,to:700},{t0:bar(7.5),t1:bar(9.2),id:'cut',from:700,to:P1.cut},{t0:bar(9.3),t1:bar(9.9),id:'res',from:P1.res,to:.85});
-// S3 bars 10-14: Newstyle 2, FM pulled down, RING on bar 12, DUAL on bar 13
+ramps.push({t0:bar(6.3),t1:bar(6.3),id:'filter',from:0,to:0},{t0:bar(6.5),t1:bar(7.4),id:'cut',from:P1.cut,to:260,exp:true},
+ {t0:bar(7.6),t1:bar(8.2),id:'res',from:P1.res,to:.92},{t0:bar(8.4),t1:bar(9.7),id:'cut',from:260,to:P1.cut,exp:true});
+// S3 bars 10-14: Newstyle 2, OSC 1 coarse swept an octave up and back, RING on bar 12, DUAL on bar 13
 presetAt.push({t:bar(10),index:NS2});play('ns2',10,4);
-ramps.push({t0:bar(10.5),t1:bar(11.8),id:'fm',from:P2.fm,to:.4},{t0:bar(12),t1:bar(12),id:'ring',from:1,to:1},{t0:bar(13),t1:bar(13),id:'dual',from:1,to:1});
+ramps.push({t0:bar(10.4),t1:bar(11),id:'coarse1',from:P2.coarse1,to:P2.coarse1+12},{t0:bar(11.1),t1:bar(11.8),id:'coarse1',from:P2.coarse1+12,to:P2.coarse1},{t0:bar(12),t1:bar(12),id:'ring',from:1,to:1},{t0:bar(13),t1:bar(13),id:'dual',from:1,to:1});
 // S4 bars 14-18: Newstyle 1, vibrato deepening, LFO2 wave, release growing
 presetAt.push({t:bar(14),index:NS1});play('ns1',14,4);
 ramps.push({t0:bar(14.5),t1:bar(15.5),id:'l1Amt',from:P1.l1Amt,to:.55},{t0:bar(16),t1:bar(16),id:'l2Wave',from:2,to:2},{t0:bar(16.6),t1:bar(17.6),id:'release',from:P1.release,to:.4});
-// S5 bars 18-22: Newstyle 2, DRIVE pushed up, filter type LP FAT
+// S5 bars 18-22: Newstyle 2, DRIVE pushed up, then LOW-PASS with the cutoff swept down and back up
 presetAt.push({t:bar(18),index:NS2});play('ns2',18,4);
-ramps.push({t0:bar(18.5),t1:bar(19.8),id:'drive',from:P2.drive,to:20},{t0:bar(20.5),t1:bar(20.5),id:'filter',from:2,to:2});
-// S6 bars 22-26: Newstyle 1 riff played on the preview keyboard
-presetAt.push({t:bar(22),index:NS1});play('ns1',22,4);
+ramps.push({t0:bar(18.5),t1:bar(19.8),id:'drive',from:P2.drive,to:20},{t0:bar(20.2),t1:bar(20.2),id:'filter',from:0,to:0},
+ {t0:bar(20.3),t1:bar(21),id:'cut',from:P2.cut,to:150,exp:true},{t0:bar(21.1),t1:bar(21.8),id:'cut',from:150,to:P2.cut,exp:true});
+// S6 bars 22-26: Newstyle 1 riff played on the preview keyboard, an octave up from bar 24, bend up into the outro
+presetAt.push({t:bar(22),index:NS1});play('ns1',22,2);play('ns1',24,2,12);bends.push({t:bar(25.5),to:0},{t:bar(25.98),to:2});
 const riff=notes.filter(n=>n.t>=bar(22)-1e-6&&n.t<bar(26)).map(n=>[n.t,n.n]);
-// outro bars 26-28: one long Newstyle 2 note, falling
-presetAt.push({t:bar(26),index:NS2});N(bar(26),64,bar(1.6));bends.push({t:bar(26),to:0},{t:bar(27.6),to:-2});
+// outro bars 26-28: one long Newstyle 2 note; from 40 s the pitch dives to the bottom (both oscillators to -36 st)
+presetAt.push({t:bar(26),index:NS2});N(bar(26),64,bar(1.97));bends.push({t:bar(26),to:0},{t:bar(26.67),to:0},{t:bar(27.9),to:-2});
+ramps.push({t0:bar(26.67),t1:bar(27.9),id:'coarse1',from:P2.coarse1,to:-36},{t0:bar(26.67),t1:bar(27.9),id:'coarse2',from:P2.coarse2,to:-36});
 // ---- cursor, camera and captions
 const cursor=[],captions=[],camera=[];
 const C=(t,sel,o={})=>cursor.push({t,sel,...o});
 const drag=(t0,t1,knob,from,to)=>cursor.push({t:t0,t1,knob,from,to,drag:true});
 captions.push({t0:bar(2.1),t1:bar(5.8),title:'16 VOCES',sub:'Stabs newstyle al instante'},{t0:bar(6.1),t1:bar(9.8),title:'FILTRO 6 MODOS',sub:'Cutoff, resonancia y envolvente'},
- {t0:bar(10.1),t1:bar(13.8),title:'FM · RING · DUAL',sub:'Timbres metálicos y anchos'},{t0:bar(14.1),t1:bar(17.8),title:'2 LFO · 2 ADSR',sub:'Movimiento sincronizado al tempo'},
+ {t0:bar(10.1),t1:bar(13.8),title:'OSC · RING · DUAL',sub:'Afinación, ring mod y voz doble'},{t0:bar(14.1),t1:bar(17.8),title:'2 LFO · 2 ADSR',sub:'Movimiento sincronizado al tempo'},
  {t0:bar(18.1),t1:bar(21.8),title:'DISTORSIÓN',sub:'Hoovers y leads con carácter'},{t0:bar(22.1),t1:bar(25.8),title:'PRESETS NEWSTYLE',sub:'Listos para tu track'});
 // camera keyframes: {t, sel|null, zoom}
 camera.push({t:0,sel:null,zoom:1},{t:bar(2.2),sel:null,zoom:1},{t:bar(2.8),sel:'.toolbar',zoom:1.7},{t:bar(3.0),sel:'#keyboard',zoom:1.6},{t:bar(5.5),sel:'#keyboard',zoom:1.6},{t:bar(5.9),sel:null,zoom:1},{t:bar(6.15),sel:null,zoom:1},{t:bar(6.5),sel:'.panel.filter',zoom:3.0},{t:bar(9.7),sel:'.panel.filter',zoom:3.0},
  {t:bar(9.95),sel:null,zoom:1},{t:bar(10.15),sel:null,zoom:1},{t:bar(10.5),sel:'#osc1',zoom:2.3},{t:bar(13.7),sel:'#osc1',zoom:2.3},{t:bar(13.95),sel:null,zoom:1},{t:bar(14.15),sel:null,zoom:1},{t:bar(14.5),sel:'#lfo1',zoom:2.9},{t:bar(15.6),sel:'#lfo1',zoom:2.9},{t:bar(16.3),sel:'#amp',zoom:2.2},{t:bar(17.7),sel:'#amp',zoom:2.2},
- {t:bar(17.95),sel:null,zoom:1},{t:bar(18.15),sel:null,zoom:1},{t:bar(18.5),sel:'.distortion',zoom:3.2},{t:bar(19.9),sel:'.distortion',zoom:3.2},{t:bar(20.3),sel:'.panel.filter',zoom:3.0},{t:bar(21.6),sel:'.panel.filter',zoom:3.0},{t:bar(21.95),sel:null,zoom:1},{t:bar(22.2),sel:null,zoom:1},{t:bar(22.7),sel:'#keyboard',zoom:1.7},{t:bar(25.6),sel:'#keyboard',zoom:1.7},{t:bar(26),sel:null,zoom:1},{t:bar(28),sel:null,zoom:1});
-C(bar(1.7),null,{x:1.05,y:.6});C(bar(2),'#presets',{click:true});C(bar(3.2),'.key[data-note="60"]',{dy:.3});C(bar(4.4),'.key[data-note="64"]',{dy:.3});C(bar(5.7),'#presets');C(bar(6),'#presets',{click:true});
-C(bar(6.2),'[data-knob=cut] canvas');drag(bar(6.5),bar(7.5),'cut',P1.cut,700);drag(bar(7.5),bar(9.2),'cut',700,P1.cut);C(bar(9.25),'[data-knob=res] canvas');drag(bar(9.3),bar(9.9),'res',P1.res,.85);
-C(bar(9.95),'#presets');C(bar(10),'#presets',{click:true});C(bar(10.4),'[data-knob=fm] canvas');drag(bar(10.5),bar(11.8),'fm',P2.fm,.4);C(bar(11.9),'[data-toggle=ring]');C(bar(12),'[data-toggle=ring]',{click:true});C(bar(12.9),'[data-toggle=dual]');C(bar(13),'[data-toggle=dual]',{click:true});
+ {t:bar(17.95),sel:null,zoom:1},{t:bar(18.15),sel:null,zoom:1},{t:bar(18.5),sel:'.distortion',zoom:3.2},{t:bar(19.85),sel:'.distortion',zoom:3.2},{t:bar(20.1),sel:'.panel.filter',zoom:3.0},{t:bar(21.6),sel:'.panel.filter',zoom:3.0},{t:bar(21.95),sel:null,zoom:1},{t:bar(22.2),sel:null,zoom:1},{t:bar(22.7),sel:'#keyboard',zoom:1.7},{t:bar(25.6),sel:'#keyboard',zoom:1.7},{t:bar(26),sel:null,zoom:1},{t:bar(28),sel:null,zoom:1});
+C(bar(1.7),null,{x:1.05,y:.6});C(bar(2),'#presets',{click:true});C(bar(3.85),'.key[data-note="65"]',{dy:.3});C(bar(4),'.key[data-note="65"]',{click:true,dy:.3});C(bar(4.85),'.key[data-note="60"]',{dy:.3});C(bar(5),'.key[data-note="60"]',{click:true,dy:.3});C(bar(5.7),'#presets');C(bar(6),'#presets',{click:true});
+C(bar(6.2),'[data-choice=filter] button:nth-child(1)');C(bar(6.3),'[data-choice=filter] button:nth-child(1)',{click:true});C(bar(6.45),'[data-knob=cut] canvas');drag(bar(6.5),bar(7.4),'cut',P1.cut,260);C(bar(7.5),'[data-knob=res] canvas');drag(bar(7.6),bar(8.2),'res',P1.res,.92);C(bar(8.3),'[data-knob=cut] canvas');drag(bar(8.4),bar(9.7),'cut',260,P1.cut);
+C(bar(9.95),'#presets');C(bar(10),'#presets',{click:true});C(bar(10.3),'[data-knob=coarse1] canvas');drag(bar(10.4),bar(11),'coarse1',P2.coarse1,P2.coarse1+12);drag(bar(11.1),bar(11.8),'coarse1',P2.coarse1+12,P2.coarse1);C(bar(11.9),'[data-toggle=ring]');C(bar(12),'[data-toggle=ring]',{click:true});C(bar(12.9),'[data-toggle=dual]');C(bar(13),'[data-toggle=dual]',{click:true});
 C(bar(13.95),'#presets');C(bar(14),'#presets',{click:true});C(bar(14.4),'#lfo1 [data-knob=l1Amt] canvas');drag(bar(14.5),bar(15.5),'l1Amt',P1.l1Amt,.55);C(bar(15.8),'[data-choice=l2Wave] button:nth-child(3)');C(bar(16),'[data-choice=l2Wave] button:nth-child(3)',{click:true});
 C(bar(16.5),'[data-knob=release] canvas');drag(bar(16.6),bar(17.6),'release',P1.release,.4);
-C(bar(17.95),'#presets');C(bar(18),'#presets',{click:true});C(bar(18.4),'[data-knob=drive] canvas');drag(bar(18.5),bar(19.8),'drive',P2.drive,20);C(bar(20.3),'[data-choice=filter] button:nth-child(3)');C(bar(20.5),'[data-choice=filter] button:nth-child(3)',{click:true});
+C(bar(17.95),'#presets');C(bar(18),'#presets',{click:true});C(bar(18.4),'[data-knob=drive] canvas');drag(bar(18.5),bar(19.8),'drive',P2.drive,20);C(bar(20.05),'[data-choice=filter] button:nth-child(1)');C(bar(20.2),'[data-choice=filter] button:nth-child(1)',{click:true});C(bar(20.25),'[data-knob=cut] canvas');drag(bar(20.3),bar(21),'cut',P2.cut,150);drag(bar(21.1),bar(21.8),'cut',150,P2.cut);
 C(bar(21.75),'#presets');C(bar(22),'#presets',{click:true});
 // S6: the cursor plays the riff on the preview keyboard
 const fold=n=>{while(n>71)n-=12;while(n<48)n+=12;return n},blk=n=>[1,3,6,8,10].includes(n%12)?.25:.35;
@@ -86,4 +90,4 @@ const keyboardNotes=notes.filter(n=>n.t>=bar(22)&&n.t<bar(26));
 module.exports={bass,bends,BPM,B,BAR,bar,FPS,DURATION,specs,presets,notes,presetAt,ramps,drums,fx,cursor,captions,camera,keyboardNotes};
 // Parameter values at time t: the active preset plus any ramps since it was loaded (same rule for audio and UI).
 module.exports.valuesAt=function(t){const m=module.exports;let p=m.presetAt[0];for(const e of m.presetAt)if(e.t<=t)p=e;
- const v={...m.presets[p.index]};for(const r of m.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.from+(r.to-r.from)*k}return {values:v,patch:p.index}};
+ const v={...m.presets[p.index]};for(const r of m.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.exp?r.from*Math.pow(r.to/r.from,k):r.from+(r.to-r.from)*k}return {values:v,patch:p.index}};
