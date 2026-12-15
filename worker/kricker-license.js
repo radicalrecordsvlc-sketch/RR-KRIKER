@@ -75,6 +75,18 @@ async function handleDemo(body, env) {
 
 export default {
   async fetch(req, env) {
+    if (req.method === "GET") {
+      // Public downloads: installers and latest.json are copied into KV (keys "rel:...") by the release process.
+      const path = new URL(req.url).pathname;
+      let name = null;
+      if (path === "/latest.json") name = "latest.json";
+      else if (path.startsWith("/dl/") && /^[A-Za-z0-9._-]+$/.test(path.slice(4))) name = path.slice(4);
+      if (!name) return new Response("Not found", { status: 404 });
+      const data = await env.LICENSES.get("rel:" + name, "arrayBuffer");
+      if (!data) return new Response("Not found", { status: 404 });
+      const type = name.endsWith(".json") ? "application/json" : "application/octet-stream";
+      return new Response(data, { headers: { "Content-Type": type, "Cache-Control": name === "latest.json" ? "no-cache" : "public, max-age=300", "Content-Disposition": name === "latest.json" ? "inline" : 'attachment; filename="' + name + '"' } });
+    }
     if (req.method !== "POST") return fail("bad_request", "Método no permitido", 405);
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") return fail("bad_request", "JSON no válido", 400);

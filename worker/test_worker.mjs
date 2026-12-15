@@ -101,7 +101,7 @@ test("bad device id and bad JSON are rejected", async () => {
   assert.equal((await act(env0(), { device_id: "short" })).code, "bad_request");
   const r = await worker.fetch(new Request("https://w.test/", { method: "POST", body: "not json" }), env0());
   assert.equal(r.status, 400);
-  assert.equal((await worker.fetch(new Request("https://w.test/"), env0())).status, 405);
+  assert.equal((await worker.fetch(new Request("https://w.test/", { method: "PUT" }), env0())).status, 405);
 });
 test("demo starts once per machine and expires", async () => {
   const env = env0(); env.DEMO_DAYS = "7";

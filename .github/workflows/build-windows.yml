@@ -39,6 +39,9 @@ jobs:
           Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" dist/
           Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/RADICAL-KRICKER-Setup-windows-x64.exe
           Copy-Item -Recurse -Force build/v017/Standalone dist/Standalone
+          $csc = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          & $csc /nologo /platform:x64 /target:winexe /reference:System.Windows.Forms.dll "/win32manifest:Tools/Installer.manifest" "/out:dist/Kriker (Windows) - Instalador ultima version.exe" Tools/Bootstrap.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compile failed' }
           Compress-Archive -Path "dist/RADICAL KRICKER.vst3" -DestinationPath dist/RADICAL-KRICKER-VST3-windows-x64.zip
           Compress-Archive -Path dist/Standalone/* -DestinationPath dist/RADICAL-KRICKER-Standalone-windows-x64.zip
           Get-FileHash dist/*.exe,dist/*.zip | Format-List
@@ -47,6 +50,7 @@ jobs:
           name: windows-x64
           path: |
             dist/RADICAL-KRICKER-Setup-windows-x64.exe
+            dist/Kriker (Windows) - Instalador ultima version.exe
             dist/RADICAL-KRICKER-VST3-windows-x64.zip
             dist/RADICAL-KRICKER-Standalone-windows-x64.zip
       - uses: actions/upload-artifact@v4
@@ -107,6 +111,25 @@ jobs:
           EOF
           sed -i '' 's/^          //' distribution.xml
           productbuild --distribution distribution.xml --package-path pkgs "dist/RADICAL-KRICKER-Setup-macos.pkg"
+          mkdir -p onlinescripts
+          cat > onlinescripts/postinstall <<'PS'
+          #!/bin/bash
+          set -e
+          M=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json
+          T=$(mktemp -d)
+          curl -fsSL "$M" -o "$T/latest.json"
+          URL=$(/usr/bin/python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['macos']['url'])" "$T/latest.json")
+          SHA=$(/usr/bin/python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['macos']['sha256'])" "$T/latest.json")
+          case "$URL" in https://*) ;; *) exit 1;; esac
+          curl -fsSL "$URL" -o "$T/kricker.pkg"
+          [ "$(shasum -a 256 "$T/kricker.pkg" | cut -d' ' -f1)" = "$SHA" ] || exit 1
+          /usr/sbin/installer -pkg "$T/kricker.pkg" -target /
+          rm -rf "$T"
+          exit 0
+          PS
+          chmod +x onlinescripts/postinstall
+          pkgbuild --nopayload --identifier com.radicalrecords.kricker.online --version "$VER" --scripts onlinescripts pkgs/online.pkg
+          productbuild --package pkgs/online.pkg "dist/Kriker (macOS) - Instalador ultima version.pkg"
           pkgutil --check-signature dist/RADICAL-KRICKER-Setup-macos.pkg || true
           pkgutil --payload-files dist/RADICAL-KRICKER-Setup-macos.pkg | head -20 || true
           shasum -a 256 dist/*
