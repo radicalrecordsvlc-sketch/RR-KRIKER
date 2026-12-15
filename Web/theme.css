@@ -1,7 +1,6 @@
-/* RADICAL KRICKER 0.1.9 — Radical Records look: near-black glass panels, dashed red outlines, white logo, Inter. */
-@font-face{font-family:'Inter RR';src:url(Inter-Bold.otf) format('opentype');font-weight:700;font-display:block}
+/* RADICAL KRICKER 0.1.9 — Radical Records look: near-black glass panels, dashed red outlines, white logo, system. */
 :root{--bg:#05060a;--bg2:#0b0c12;--panel:#0d0f16;--line:#232733;--red:#ff1f3a;--red2:#b1001a;--redsoft:#ff6b7f;--text:#e8eaf2;--muted:#8a8fa3}
-body,button,select,input{font-family:'Inter RR','Segoe UI',system-ui,sans-serif}
+body,button,select,input{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Arial,sans-serif}
 #instrument{background:radial-gradient(ellipse 70% 40% at 50% 0,#ff1f3a1c,transparent 70%),var(--bg)!important;border:0!important;box-shadow:inset 0 0 0 1px #ff1f3a40!important}
 .screw{display:none!important}
 /* header */
@@ -35,7 +34,7 @@ header .label{display:flex;align-items:center;gap:14px}
 .mixer{background:#07080c!important;border-left:1px solid #ff1f3a22!important;border-right:1px solid #ff1f3a22!important}
 /* knobs + readouts */
 .knob .knob-label{color:var(--text)!important;letter-spacing:.18em;text-shadow:none!important}
-.knob output,.mixer small{color:var(--redsoft)!important;font-family:'Inter RR',Consolas,monospace!important;font-size:9px}
+.knob output,.mixer small{color:var(--redsoft)!important;font-family:-apple-system,'Segoe UI',Arial,sans-serif!important;font-size:9px}
 /* screens */
 .screen{background:radial-gradient(ellipse at 50% 120%,#2a0a12,#05060a 70%)!important;border:1px solid #ff1f3a44!important;border-radius:8px!important;box-shadow:inset 0 0 18px #000!important}
 .screen-label,.screen-legend,.keyboard-caption,.edition,.identity-footer,.dist-caption,.signal-line,.sync-division span{color:var(--muted)!important;letter-spacing:.2em}
@@ -73,3 +72,31 @@ select{color-scheme:dark}
 .signal-line{color:var(--muted)!important}.signal-line span{color:var(--redsoft)!important}
 .master,.master-knob{color:var(--text)!important}
 .mix-track span,.mixer label{color:var(--muted)!important}
+/* ---- button polish: one consistent family, clear states ---- */
+button,select{transition:border-color .12s,box-shadow .12s,background .12s,transform .06s;cursor:pointer}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ff6b7f;outline-offset:2px}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+.toolbar>button{min-width:46px;padding:0 14px;font-size:10px;text-transform:uppercase}
+.toolbar>button#help{min-width:28px;padding:0;border-radius:50%;width:28px}
+.toolbar>button:hover:not(:disabled){background:#1a1d28!important}
+.preset button{background:transparent!important;border:0!important;color:var(--redsoft)!important;font-size:16px}
+.preset button:hover{color:#fff!important}
+.wave-buttons{gap:6px}
+.wave-buttons button{height:30px;border-radius:8px!important}
+.wave-buttons button:hover:not(.on){background:#1a1d28!important}
+.switches{gap:6px}.switches button{height:22px;font-size:8px;letter-spacing:.12em}
+.switches button.on,.wave-buttons button.on{text-shadow:0 1px 2px #0006}
+.wave-buttons button.on svg,.wave-buttons button.on canvas{filter:brightness(3)}
+.destinations button,.toggle-pair button,.routing button,[data-toggle]{height:22px;font-size:8px;letter-spacing:.14em;padding:0 10px}
+[data-toggle].on,.routing button.on{box-shadow:0 0 10px #ff1f3a55}
+.panel h2 [data-toggle]{height:18px;line-height:16px;padding:0 8px;font-size:7px}
+.size-control select,.toolbar>select{padding:0 10px;font-size:10px;font-weight:700}
+.toolbar>select option,.size-control select option,.preset select option{background:#0d0f16;color:#e8eaf2}
+.toolbar #panic:hover{filter:brightness(1.12);box-shadow:0 0 14px #ff1f3a66!important}
+.key{transition:background .05s}
+/* keep the LFO panels from overflowing: compact controls there */
+.lfo .wave-buttons button{height:24px}
+.lfo .destinations button,.lfo .toggle-pair button{height:17px;font-size:7px;padding:0 8px}
+.lfo .destinations{gap:3px}
+.lfo h2{padding-top:0;padding-bottom:0}

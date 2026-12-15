@@ -40,7 +40,10 @@ jobs:
           Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/RADICAL-KRICKER-Setup-windows-x64.exe
           Copy-Item -Recurse -Force build/v017/Standalone dist/Standalone
           $csc = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          & $csc /nologo /platform:x64 /target:winexe /reference:System.Windows.Forms.dll "/win32manifest:Tools/Installer.manifest" "/out:dist/Kriker (Windows) - Instalador ultima version.exe" Tools/Bootstrap.cs
+          $src = (Resolve-Path Tools/Bootstrap.cs).Path
+          $man = (Resolve-Path Tools/Installer.manifest).Path
+          $out = Join-Path (Resolve-Path dist).Path 'Kriker (Windows) - Instalador ultima version.exe'
+          & $csc /nologo /platform:x64 /target:winexe /reference:System.Windows.Forms.dll "/win32manifest:$man" "/out:$out" "$src"
           if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compile failed' }
           Compress-Archive -Path "dist/RADICAL KRICKER.vst3" -DestinationPath dist/RADICAL-KRICKER-VST3-windows-x64.zip
           Compress-Archive -Path dist/Standalone/* -DestinationPath dist/RADICAL-KRICKER-Standalone-windows-x64.zip

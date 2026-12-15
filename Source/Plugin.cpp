@@ -159,7 +159,6 @@ public:
     else if(path=="/theme.css"){data=BinaryData::theme_css;size=BinaryData::theme_cssSize;mime="text/css";}
     else if(path=="/logo_emblem.png"){data=BinaryData::logo_emblem_png;size=BinaryData::logo_emblem_pngSize;mime="image/png";}
     else if(path=="/logo_banner.png"){data=BinaryData::logo_banner_png;size=BinaryData::logo_banner_pngSize;mime="image/png";}
-    else if(path=="/Inter-Bold.otf"){data=BinaryData::InterBold_otf;size=BinaryData::InterBold_otfSize;mime="font/otf";}
     else if(path=="/update.js"){data=BinaryData::update_js;size=BinaryData::update_jsSize;mime="text/javascript";}
     else if(path=="/license.js"){data=BinaryData::license_js;size=BinaryData::license_jsSize;mime="text/javascript";}
     else if(path=="/schema.js"){data=BinaryData::schema_js;size=BinaryData::schema_jsSize;mime="text/javascript";}else return {};
