@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include "Utf8.h"
 #include <atomic>
 #include "Ed25519.h"
 // RADICAL KRICKER auto-update client.
@@ -70,7 +71,7 @@ private:
  }
  void setState(int s, const juce::String& msg) { const juce::ScopedLock l(lock); state = s; message = msg; }
  void install(const Offer& offer) {
-  setState(2, "Descargando " + offer.version + "…");
+  setState(2, "Descargando " + offer.version + KRICKER_U8("…"));
   const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("kricker-update-" + juce::String::toHexString(juce::Random::getSystemRandom().nextInt64()));
   dir.createDirectory();
 #if JUCE_MAC
@@ -87,18 +88,18 @@ private:
    if (out.openedOk()) { char buf[65536]; while (!threadShouldExit()) { const int n = stream->read(buf, sizeof buf); if (n <= 0) { ok = stream->isExhausted(); break; } out.write(buf, (size_t) n); } out.flush(); }
   }
   const bool good = ok && juce::SHA256(file).toHexString().toLowerCase() == offer.sha;   // must equal the SIGNED hash
-  if (!good) { file.deleteFile(); dir.deleteRecursively(); setState(5, "La descarga no es válida. Se reintentará más tarde."); return; }
-  setState(3, "Instalando " + offer.version + "…");
+  if (!good) { file.deleteFile(); dir.deleteRecursively(); setState(5, KRICKER_U8("La descarga no es válida. Se reintentará más tarde.")); return; }
+  setState(3, "Instalando " + offer.version + KRICKER_U8("…"));
 #if JUCE_MAC
   juce::ChildProcess p; const juce::String script = "do shell script \"/usr/sbin/installer -pkg '" + file.getFullPathName() + "' -target /\" with administrator privileges";
   if (p.start(juce::StringArray("/usr/bin/osascript", "-e", script)) && p.waitForProcessToFinish(15 * 60 * 1000) && p.getExitCode() == 0)
    setState(4, "Actualizado a " + offer.version + ". Reinicia el DAW para usarla.");
-  else setState(5, "No se pudo instalar la actualización (¿has cancelado la contraseña?).");
+  else setState(5, KRICKER_U8("No se pudo instalar la actualización (¿has cancelado la contraseña?)."));
   dir.deleteRecursively();
 #else
   // UAC prompt now; the installer waits until the DAW releases the plugin file, then swaps it in.
-  if (file.startAsProcess("--silent --wait")) setState(4, "Actualización " + offer.version + " lista: se aplicará al cerrar el DAW.");
-  else setState(5, "No se pudo iniciar el instalador (¿has cancelado el aviso de administrador?).");
+  if (file.startAsProcess("--silent --wait")) setState(4, KRICKER_U8("Actualización ") + offer.version + KRICKER_U8(" lista: se aplicará al cerrar el DAW."));
+  else setState(5, KRICKER_U8("No se pudo iniciar el instalador (¿has cancelado el aviso de administrador?)."));
 #endif
  }
  void run() override {

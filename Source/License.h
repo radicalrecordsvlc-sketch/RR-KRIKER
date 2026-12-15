@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include "Utf8.h"
 #include <atomic>
 #include "Ed25519.h"
 // RADICAL KRICKER licensing client. Talks to the Cloudflare Worker in /worker (see worker/README.md).
@@ -45,8 +46,8 @@ public:
  LicenseState getState() const { return (LicenseState) state.load(); }
 
  // Called from the message thread (UI). Both return immediately; the result shows up in info().
- void requestActivate(const juce::String& key) { if (!enabled) return; { const juce::ScopedLock l(lock); pendingKey = key.trim().toUpperCase(); pendingAction = 1; message = "Activando…"; } busy = true; wake.signal(); }
- void requestDeactivate() { if (!enabled) return; { const juce::ScopedLock l(lock); pendingAction = 2; message = "Desactivando…"; } busy = true; wake.signal(); }
+ void requestActivate(const juce::String& key) { if (!enabled) return; { const juce::ScopedLock l(lock); pendingKey = key.trim().toUpperCase(); pendingAction = 1; message = KRICKER_U8("Activando…"); } busy = true; wake.signal(); }
+ void requestDeactivate() { if (!enabled) return; { const juce::ScopedLock l(lock); pendingAction = 2; message = KRICKER_U8("Desactivando…"); } busy = true; wake.signal(); }
  static void openBuyPage() { const juce::String url(KRICKER_BUY_URL); if (url.startsWith("https://")) juce::URL(url).launchInDefaultBrowser(); }
 
  juce::var info() const {
@@ -165,12 +166,12 @@ private:
   if (key.isNotEmpty()) o->setProperty("license_key", key); return juce::var(o);
  }
  static juce::String friendly(const juce::String& code, const juce::String& fallback) {
-  if (code == "in_use") return "Esta licencia ya está activada en otro equipo. Desactívala allí o escribe a soporte.";
-  if (code == "invalid") return "Clave no válida o reembolsada.";
-  if (code == "wrong_edition") return "Esta clave es de otra edición.";
+  if (code == "in_use") return KRICKER_U8("Esta licencia ya está activada en otro equipo. Desactívala allí o escribe a soporte.");
+  if (code == "invalid") return KRICKER_U8("Clave no válida o reembolsada.");
+  if (code == "wrong_edition") return KRICKER_U8("Esta clave es de otra edición.");
   if (code == "expired") return "La licencia ha caducado.";
-  if (code == "unavailable") return "El servicio de licencias no responde. Inténtalo más tarde.";
-  return fallback.isNotEmpty() ? fallback : "No se pudo completar la operación.";
+  if (code == "unavailable") return KRICKER_U8("El servicio de licencias no responde. Inténtalo más tarde.");
+  return fallback.isNotEmpty() ? fallback : KRICKER_U8("No se pudo completar la operación.");
  }
  void applyResult(const Reply& r, const juce::String& key, bool interactive) {
   const juce::String code = r.body.getProperty("code", {}).toString();
@@ -178,18 +179,18 @@ private:
   const auto now = juce::Time::currentTimeMillis();
   const juce::ScopedLock l(lock);
   if (!r.network || r.status >= 500 || code == "unavailable" || (!ok && code.isEmpty())) {  // never punish a paying customer for a network/service problem
-   if (interactive) message = r.network ? friendly("unavailable", {}) : r.untrusted ? "Respuesta del servidor no verificada. Revisa la hora de tu equipo y tu red." : "Sin conexión. Comprueba tu red e inténtalo de nuevo.";
+   if (interactive) message = r.network ? friendly("unavailable", {}) : r.untrusted ? "Respuesta del servidor no verificada. Revisa la hora de tu equipo y tu red." : KRICKER_U8("Sin conexión. Comprueba tu red e inténtalo de nuevo.");
    return;
   }
   if (ok) {
    if (key.isNotEmpty()) { keyEnc = scramble(key); keyHash = sha256(key); }
    edition = r.body.getProperty("edition", "kricker").toString(); verifiedAt = now; expiresAt = asInt(r.body.getProperty("expires_at", 0)); flag = {};
-   state = (int) computeState(now); message = interactive ? "Licencia activada. ¡Gracias!" : message; save(); return;
+   state = (int) computeState(now); message = interactive ? KRICKER_U8("Licencia activada. ¡Gracias!") : message; save(); return;
   }
   if (interactive) { message = friendly(code, r.body.getProperty("error", {}).toString()); return; }
   // Background verification: persist the verdict, it takes effect on the next load (never mid-session).
   if (code == "expired") flag = "term_ended"; else if (code == "in_use" || code == "invalid" || code == "wrong_edition") flag = "revoked";
-  message = friendly(code, {}) + " Se aplicará al reiniciar el plugin."; save();
+  message = friendly(code, {}) + KRICKER_U8(" Se aplicará al reiniciar el plugin."); save();
  }
  void run() override {
   juce::int64 nextCheck = 0;
@@ -204,7 +205,7 @@ private:
     if (r.network && (bool) r.body.getProperty("success", false)) {
      const juce::ScopedLock l(lock); keyEnc = {}; keyHash = {}; edition = {}; verifiedAt = 0; expiresAt = 0; flag = {}; message = "Licencia desactivada en este equipo.";
      state = (int) computeState(now); save();
-    } else { const juce::ScopedLock l(lock); message = friendly(r.body.getProperty("code", {}).toString(), "No se pudo desactivar. Comprueba la conexión."); }
+    } else { const juce::ScopedLock l(lock); message = friendly(r.body.getProperty("code", {}).toString(), KRICKER_U8("No se pudo desactivar. Comprueba la conexión.")); }
     busy = false;
    } else if (now >= nextCheck) {
     nextCheck = now + recheckMs; juce::String stored; { const juce::ScopedLock l(lock); stored = unscramble(keyEnc); }

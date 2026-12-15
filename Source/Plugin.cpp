@@ -187,7 +187,7 @@ public:
  return d;}
 
  void resized()override{if(web)web->setBounds(getLocalBounds());if(ready)startTimer(180);}
- void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff292a33));g.setColour(juce::Colours::white);g.drawFittedText(web?"RADICAL KRICKER — Abriendo interfaz…":"RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime",getLocalBounds().reduced(30),juce::Justification::centred,2);}
+ void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff292a33));g.setColour(juce::Colours::white);g.drawFittedText(web?KRICKER_U8("RADICAL KRICKER — Abriendo interfaz…"):KRICKER_U8("RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime"),getLocalBounds().reduced(30),juce::Justification::centred,2);}
 };
 class StingUiSession {
 public:
