@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.9** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.10** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 
@@ -216,6 +216,7 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
+| 0.1.10 | Instalador pequeño de macOS sin dependencia de python3 |
 | 0.1.9 | Licencias con Payhip y Cloudflare (respuestas firmadas Ed25519), actualizaciones automáticas con manifiesto firmado, instaladores de Windows y macOS con versión «última» en línea, cambios de *Mode*/*Quality* sin cortar voces, cola de notas sin bloqueos |
 | 0.1.8 | Vigilante contra ventana en blanco al reabrir en FL; corrección del bucle de `createWebView`; CI de Windows; CI de Windows y macOS; README completo |
 
@@ -266,7 +267,7 @@ Cada versión publicada en [Releases](../../releases) incluye:
 - Si hay una versión más nueva aparece un botón verde **ACTUALIZAR A x.y.z**. Al pulsarlo, el plugin descarga el instalador, comprueba que su SHA-256 coincide con el valor firmado y lo ejecuta.
 - **Windows:** el instalador se lanza con permiso de administrador (aviso UAC) en modo `--silent --wait` y reemplaza el VST3 cuando cierras el DAW. **macOS:** se instala el `.pkg` tras pedir la contraseña; hay que reiniciar el DAW.
 - Si `KRICKER_UPDATE_URL` o `KRICKER_PUBKEY` están vacíos, el actualizador queda desactivado.
-- Las versiones anteriores a la 0.1.9 no incluyen actualizador: hay que instalar la 0.1.9 a mano una vez.
+- Las versiones anteriores a la 0.1.9 no incluyen actualizador: hay que instalar la 0.1.9 (o posterior) a mano una vez.
 
 ## Seguridad y límites
 
@@ -279,6 +280,6 @@ Cada versión publicada en [Releases](../../releases) incluye:
 ## Publicar una versión nueva
 
 1. Subir la versión en `CMakeLists.txt`, `Tools/Installer.cs` y `Tools/Installer.manifest`, y actualizar el historial.
-2. Lanzar el flujo de GitHub Actions *Build (Windows + macOS) and release* con el nombre de tag (por ejemplo `v0.1.9`). Compila, prueba y crea la release con todos los archivos de la tabla anterior.
+2. Lanzar el flujo de GitHub Actions *Build (Windows + macOS) and release* con el nombre de tag (por ejemplo `v0.1.10`). Compila, prueba y crea la release con todos los archivos de la tabla anterior.
 3. Copiar `latest.json` y los dos instaladores completos a la KV del Worker (claves `rel:latest.json` y `rel:<nombre de archivo>`), con las URLs del Worker, para que el autoupdate y los instaladores «última versión» los encuentren.
 4. Si cambian los instaladores pequeños, actualizar el archivo en Payhip.
