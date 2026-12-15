@@ -133,6 +133,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          find assets -mindepth 1 -type d -exec rm -rf {} +
           ls -la assets
           VER="${TAG#v}"
           BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
