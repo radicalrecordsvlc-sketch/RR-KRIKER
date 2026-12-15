@@ -14,37 +14,38 @@ const presets=[defaults()];
 for(let i=1;i<=7;i++){const body=plugin.match(new RegExp('case '+i+':(.*?)break;'))[1];const v=defaults();for(const m of body.matchAll(/set\((\w+),([-\d.]+)f?\)/g))v[idOf(m[1])]=+m[2];presets.push(v)}
 const fac=fs.readFileSync(path.join(root,'Source/FactoryPresets.h'),'utf8');
 for(const block of fac.split('[]{auto v=defaults();').slice(1)){const v=defaults();for(const m of block.matchAll(/v\[(\w+)\]=([-\d.e]+)f;/g))v[idOf(m[1])]=+m[2];presets.push(v)}
-// ---- music: the user's newstyle MIDI patterns (midi/FSS2_Midi_1-5.mid, 160 BPM) played as written by the plugin's
+// ---- music: the user's newstyle MIDI patterns (midi/*.mid), all played at 160 BPM played as written by the plugin's
 // Newstyle 2 and Newstyle 3 presets. No drums, no bass: only the synth.
 const readMidi=require('./midi.cjs');
 const notes=[],bass=[],presetAt=[],ramps=[],drums=[],fx=[],bends=[];
 const N=(t,n,d,v=1)=>notes.push({t,n,d,v});
 const NS2=9,NS3=10;
-const pat=[1,2,3,4,5].map(i=>{const m=readMidi(path.join(__dirname,'midi',`FSS2_Midi_${i}.mid`));const b0=Math.floor(m.notes[0].beat/4)*4;
- const bars=Math.max(1,Math.ceil((Math.max(...m.notes.map(n=>n.beat+n.len))-b0)/4));return {bars,notes:m.notes.map(n=>({beat:n.beat-b0,len:n.len,n:n.n}))}});
+const load=name=>{const m=readMidi(path.join(__dirname,'midi',name+'.mid'));const b0=Math.floor(m.notes[0].beat/4)*4;
+ const bars=Math.max(1,Math.ceil((Math.max(...m.notes.map(n=>n.beat+n.len))-b0-0.05)/4));return {bars,notes:m.notes.map(n=>({beat:n.beat-b0,len:n.len,n:n.n}))}};
+const pat=Object.fromEntries(['Borja_Midi_1','Borja_Midi_2','1','2','3','4','5','6','6.2'].map(n=>[n,load(n)]));
 // play pattern k starting at bar b0, repeated to fill `bars` bars
-function play(k,b0,bars,shift=0){const p=pat[k-1];for(let r=0;r*p.bars<bars;r++)for(const n of p.notes){const t=bar(b0+r*p.bars)+n.beat*B;if(t>=bar(b0+bars)-1e-6)continue;N(t,n.n+shift,Math.max(n.len*B*.95,S16*.6))}}
+function play(k,b0,bars,shift=0){const p=pat[k];for(let r=0;r*p.bars<bars;r++)for(const n of p.notes){const t=bar(b0+r*p.bars)+n.beat*B;if(t>=bar(b0+bars)-1e-6)continue;N(t,n.n+shift,Math.max(n.len*B*.95,S16*.6))}}
 // intro bars 0-2: Newstyle 3 long G, filter opening
-presetAt.push({t:0,index:NS3});N(0.02,67,bar(2)-0.1,1);ramps.push({t0:0,t1:bar(1.9),id:'cut',from:60,to:3500});bends.push({t:bar(1.6),to:0},{t:bar(1.98),to:-2});
+presetAt.push({t:0,index:NS3});play('Borja_Midi_2',0,2);ramps.push({t0:0,t1:bar(1.9),id:'cut',from:60,to:3500});bends.push({t:bar(1.6),to:0},{t:bar(1.98),to:-2});
 // S1 bars 2-6: MIDI 1 on Newstyle 2
-presetAt.push({t:bar(2),index:NS2});bends.push({t:bar(2)-0.02,to:0});play(1,2,4);
+presetAt.push({t:bar(2),index:NS2});bends.push({t:bar(2)-0.02,to:0});play('3',2,4);
 // S2 bars 6-10: MIDI 2 while CUT is closed and opened by hand
-presetAt.push({t:bar(6),index:NS2});play(2,6,4);
+presetAt.push({t:bar(6),index:NS2});play('4',6,4);
 ramps.push({t0:bar(6.5),t1:bar(7.5),id:'cut',from:121,to:60},{t0:bar(7.5),t1:bar(9.2),id:'cut',from:60,to:1400},{t0:bar(9.3),t1:bar(9.9),id:'res',from:.59,to:.85});
 // S3 bars 10-14: MIDI 3 on Newstyle 3, RING on bar 12, DUAL on bar 13
-presetAt.push({t:bar(10),index:NS3});play(3,10,4);
+presetAt.push({t:bar(10),index:NS3});play('1',10,4);
 ramps.push({t0:bar(10.5),t1:bar(11.8),id:'fm',from:.31,to:.7},{t0:bar(12),t1:bar(12),id:'ring',from:1,to:1},{t0:bar(13),t1:bar(13),id:'dual',from:1,to:1});
 // S4 bars 14-18: breakdown: MIDI 1 on Newstyle 3, vibrato deepening, release growing
-presetAt.push({t:bar(14),index:NS3});play(1,14,4);
+presetAt.push({t:bar(14),index:NS3});play('2',14,4);
 ramps.push({t0:bar(14.5),t1:bar(15.5),id:'l1Amt',from:.375,to:.9},{t0:bar(16),t1:bar(16),id:'l2Wave',from:2,to:2},{t0:bar(16.6),t1:bar(17.6),id:'release',from:.0003,to:.5});
 // S5 bars 18-22: MIDI 4 on Newstyle 2, DRIVE pushed from clean to full
-presetAt.push({t:bar(18),index:NS2});play(4,18,4);
+presetAt.push({t:bar(18),index:NS2});play('6',18,4);
 ramps.push({t0:bar(18),t1:bar(18),id:'drive',from:4,to:4},{t0:bar(18.5),t1:bar(19.8),id:'drive',from:4,to:36},{t0:bar(20.5),t1:bar(20.5),id:'filter',from:2,to:2});
 // S6 bars 22-26: MIDI 5 then MIDI 2, played on the preview keyboard
-presetAt.push({t:bar(22),index:NS2});play(5,22,2);play(2,24,2);
+presetAt.push({t:bar(22),index:NS2});play('6.2',22,4);
 const riff=notes.filter(n=>n.t>=bar(22)-1e-6&&n.t<bar(26)).map(n=>[n.t,n.n]);
 // outro bars 26-28: last long G on Newstyle 3, falling
-presetAt.push({t:bar(26),index:NS3});N(bar(26),55,bar(1.6));bends.push({t:bar(26),to:0},{t:bar(27.6),to:-2});
+presetAt.push({t:bar(26),index:NS3});N(bar(26),64,bar(1.6));bends.push({t:bar(26),to:0},{t:bar(27.6),to:-2});
 // ---- cursor, camera and captions
 const cursor=[],captions=[],camera=[];
 const C=(t,sel,o={})=>cursor.push({t,sel,...o});
