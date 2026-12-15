@@ -18,21 +18,25 @@ static void wav(const char* file,const std::vector<float>& L,const std::vector<f
  for(uint32_t i=0;i<n;i++){w16((uint16_t)(int16_t)std::lround(std::clamp(L[i],-1.f,1.f)*32767));w16((uint16_t)(int16_t)std::lround(std::clamp(R[i],-1.f,1.f)*32767));}}
 int main(int argc,char** argv){
  const std::string dir=argc>1?argv[1]:"build";std::ifstream in(dir+"/timeline.txt");std::vector<Ev> ev;std::string line;double end=0;
- while(std::getline(in,line)){std::istringstream s(line);char k;s>>k;Ev e{};e.kind=k;s>>e.t;if(k=='V'){s>>e.a>>e.b;}else if(k=='N'){s>>e.a>>e.b>>e.c;}else if(k=='D'){s>>e.s>>e.b;}else if(k=='F'){s>>e.s>>e.b;}else if(k=='B'){s>>e.b;}else if(k=='E'){end=e.t;continue;}ev.push_back(e);}
+ while(std::getline(in,line)){std::istringstream s(line);char k;s>>k;Ev e{};e.kind=k;s>>e.t;if(k=='V'||k=='W'){s>>e.a>>e.b;}else if(k=='N'||k=='M'){s>>e.a>>e.b>>e.c;}else if(k=='D'){s>>e.s>>e.b;}else if(k=='F'){s>>e.s>>e.b;}else if(k=='B'){s>>e.b;}else if(k=='E'){end=e.t;continue;}ev.push_back(e);}
  std::stable_sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.t<y.t;});
  // note offs as events
- std::vector<Ev> offs;for(auto& e:ev)if(e.kind=='N')offs.push_back({e.t+e.b,'O',e.a,0,0,""});ev.insert(ev.end(),offs.begin(),offs.end());
- std::stable_sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.t<y.t||(x.t==y.t&&x.kind=='O'&&y.kind!='O');});
- const size_t total=(size_t)(end*SR)+(size_t)SR*2;std::vector<float> sL(total),sR(total),dL(total),fxL(total),fxR(total);
- Engine e;e.bpm=140;bool prepared=false;size_t k=0;
+ std::vector<Ev> offs;for(auto& e:ev){if(e.kind=='N')offs.push_back({e.t+e.b,'O',e.a,0,0,""});if(e.kind=='M')offs.push_back({e.t+e.b,'Q',e.a,0,0,""});}ev.insert(ev.end(),offs.begin(),offs.end());
+ std::stable_sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.t<y.t||(x.t==y.t&&(x.kind=='O'||x.kind=='Q')&&!(y.kind=='O'||y.kind=='Q'));});
+ const size_t total=(size_t)(end*SR)+(size_t)SR*2;std::vector<float> sL(total),sR(total),bL(total),bR(total),dL(total),fxL(total),fxR(total);
+ Engine e;e.bpm=161.5;Engine eb;eb.bpm=161.5;bool prepared=false,bprep=false;size_t k=0;
  for(size_t n=0;n<total;n++){const double t=n/SR;
   while(k<ev.size()&&ev[k].t<=t){auto& x=ev[k++];
    if(x.kind=='V'){e.values[(size_t)x.a]=(float)x.b;}
+   else if(x.kind=='W'){eb.values[(size_t)x.a]=(float)x.b;}
+   else if(x.kind=='M'){if(!bprep){eb.prepare(SR);bprep=true;}eb.noteOn(1,x.a,1);}
+   else if(x.kind=='Q'){eb.noteOff(1,x.a);}
    else if(x.kind=='N'){if(!prepared){e.prepare(SR);prepared=true;}e.noteOn(1,x.a,(float)x.c);}
    else if(x.kind=='O'){e.noteOff(1,x.a);}
    else if(x.kind=='B'){e.pitchWheel(1,(int)std::lround(8192+x.b/2*8192));}}
   if(!prepared){e.prepare(SR);prepared=true;}
-  auto o=e.next();sL[n]=o[0];sR[n]=o[1];}
+  if(!bprep){eb.prepare(SR);bprep=true;}
+  auto o=e.next();sL[n]=o[0];sR[n]=o[1];auto ob=eb.next();bL[n]=ob[0];bR[n]=ob[1];}
  // meters for the UI (30 fps), from the synth part only — that is what the plugin's own meters show
  {std::ofstream m(dir+"/meters.json");m<<"[";const size_t step=(size_t)(SR/30);bool first=true;
   for(size_t f=0;f*step<(size_t)(end*SR);f++){const size_t c=f*step;float pl=0,pr=0;for(size_t i=c>=step?c-step:0;i<c;i++){pl=std::max(pl,std::fabs(sL[i]));pr=std::max(pr,std::fabs(sR[i]));}
@@ -59,7 +63,7 @@ int main(int argc,char** argv){
  // mix: synth, drums (mono), FX; gentle soft clip; normalise to -1 dBFS
  float sp=0;for(size_t n=0;n<total;n++)sp=std::max(sp,std::fabs(sL[n]));const float SG=sp>0?.8f/sp:1;std::printf("synth raw peak %.2f\n",sp);
  std::vector<float> L(total),R(total);float peak=0;
- for(size_t n=0;n<total;n++){const float d=dL[n]*1.05f;const float sg=SG*duck[n]*.85f;L[n]=std::tanh(.6f*(sL[n]*sg+d+fxL[n]*.6f));R[n]=std::tanh(.6f*(sR[n]*sg+d+fxR[n]*.6f));peak=std::max(peak,std::max(std::fabs(L[n]),std::fabs(R[n])));}
+ for(size_t n=0;n<total;n++){const float d=dL[n]*1.05f;const float sg=SG*.9f;L[n]=std::tanh(.6f*(sL[n]*sg+bL[n]*SG*.5f+d+fxL[n]*.6f));R[n]=std::tanh(.6f*(sR[n]*sg+bR[n]*SG*.5f+d+fxR[n]*.6f));peak=std::max(peak,std::max(std::fabs(L[n]),std::fabs(R[n])));}
  const float g=peak>0?.89f/peak:1;for(size_t n=0;n<total;n++){L[n]*=g;R[n]*=g;}
  const size_t keep=(size_t)(end*SR)+(size_t)(0.5*SR);L.resize(keep);R.resize(keep);
  for(size_t i=0;i<(size_t)(0.5*SR);i++){const float a=1-(float)i/(0.5f*SR);L[keep-1-((size_t)(0.5*SR)-1-i)]*=1;(void)a;}
