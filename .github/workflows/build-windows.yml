@@ -121,8 +121,9 @@ jobs:
           M=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json
           T=$(mktemp -d)
           curl -fsSL "$M" -o "$T/latest.json"
-          URL=$(/usr/bin/python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['macos']['url'])" "$T/latest.json")
-          SHA=$(/usr/bin/python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['macos']['sha256'])" "$T/latest.json")
+          # plutil ships with every macOS (python3 would pop up the Xcode tools installer on a clean Mac)
+          URL=$(/usr/bin/plutil -extract macos.url raw -o - "$T/latest.json")
+          SHA=$(/usr/bin/plutil -extract macos.sha256 raw -o - "$T/latest.json")
           case "$URL" in https://*) ;; *) exit 1;; esac
           curl -fsSL "$URL" -o "$T/kricker.pkg"
           [ "$(shasum -a 256 "$T/kricker.pkg" | cut -d' ' -f1)" = "$SHA" ] || exit 1
