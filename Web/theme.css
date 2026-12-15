@@ -120,3 +120,19 @@ footer{color:var(--muted)!important}
 .knob output{font-size:10px!important}
 .knob .knob-label{font-size:10px!important}
 .size-control{font-size:8px!important}
+
+/* Licence / welcome panel in the red glass theme */
+#lic-overlay{background:rgba(6,6,9,.82)!important;backdrop-filter:blur(6px)}
+#lic-box{width:640px!important;padding:30px 34px!important;border:1px dashed #ff1f3a88!important;border-radius:14px!important;background:linear-gradient(rgba(34,18,22,.94),rgba(14,10,13,.97))!important;box-shadow:0 24px 70px #000,0 0 0 1px #ff1f3a22 inset!important;font-family:-apple-system,"Segoe UI",system-ui,sans-serif!important;text-align:center}
+#lic-box h3{color:#fff!important;font-size:19px!important;letter-spacing:.2em!important;margin-bottom:6px!important}
+#lic-state{text-align:left;background:#0d0a0c!important;border-left-color:#ff1f3a!important;color:#f1dfe2}
+#lic-state.mid{border-left-color:#ff8a65!important}
+#lic-msg{color:#ffb3bd!important}
+#lic-key{border:1px dashed #ff1f3a66!important;background:#0b090b!important;text-align:center}
+#lic-key:focus{outline:none;border-color:#ff2d48!important;box-shadow:0 0 0 3px #ff1f3a33}
+#lic-actions{justify-content:center;gap:12px!important}
+#lic-actions button{min-width:0;padding:11px 12px!important;font-size:11px;white-space:nowrap;border-radius:8px;border:1px dashed #ff1f3a88;background:#1a1114;color:#fff;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:.15s}
+#lic-actions button:hover:not(:disabled){background:#2b1218;border-color:#ff2d48}
+#lic-actions button:disabled{opacity:.45;cursor:default}
+#lic-demo,#lic-activate{background:linear-gradient(#ff2d48,#b1001a)!important;border-style:solid!important}
+#lic-buy{background:#fff!important;color:#14090c!important;border-style:solid!important}

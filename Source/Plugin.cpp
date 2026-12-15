@@ -144,6 +144,7 @@ public:
    .withNativeFunction("note",[this](const auto& a,auto done){if(a.size()>=2){int note=juce::jlimit(0,127,(int)a[0]);if((bool)a[1])p.keyboard.noteOn(1,note,.8f);else p.keyboard.noteOff(1,note,0);}done(true);})
    .withNativeFunction("licenseInfo",[this](const auto&,auto done){done(p.license.info());})
    .withNativeFunction("licenseActivate",[this](const auto& a,auto done){if(a.size())p.license.requestActivate(a[0].toString());done(p.license.info());})
+   .withNativeFunction("licenseStartDemo",[this](const auto&,auto done){p.license.requestStartDemo();done(p.license.info());})
    .withNativeFunction("licenseDeactivate",[this](const auto&,auto done){p.license.requestDeactivate();done(p.license.info());})
    .withNativeFunction("updateInfo",[this](const auto&,auto done){done(p.updater.info());})
    .withNativeFunction("updateInstall",[this](const auto&,auto done){p.updater.requestInstall();done(p.updater.info());})

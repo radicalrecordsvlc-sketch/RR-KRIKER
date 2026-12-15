@@ -21,21 +21,23 @@
  const overlay=document.createElement('div');overlay.id='lic-overlay';
  overlay.innerHTML=`<div id="lic-box" role="dialog" aria-label="Licencia"><h3>RADICAL KRICKER · LICENCIA</h3><div id="lic-state"></div>
  <input id="lic-key" type="text" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave de Payhip" aria-label="Clave de licencia"><div id="lic-msg"></div>
- <div id="lic-actions"><button id="lic-activate">ACTIVAR</button><button id="lic-buy">COMPRAR</button><button id="lic-deactivate">DESACTIVAR EN ESTE EQUIPO</button><button id="lic-close">CERRAR</button></div></div>`;
+ <div id="lic-actions"><button id="lic-demo">DEMO 7 DÍAS</button><button id="lic-activate">ACTIVAR CON CLAVE DE LICENCIA</button><button id="lic-buy">COMPRAR LICENCIA</button><button id="lic-deactivate">DESACTIVAR EN ESTE EQUIPO</button><button id="lic-close">CERRAR</button></div></div>`;
  document.getElementById('instrument').appendChild(overlay);
  const $l=id=>document.getElementById(id);let info=null,timer=null;
  // Typing a key must never play notes from the computer keyboard.
  for(const type of['keydown','keyup','keypress'])$l('lic-key').addEventListener(type,e=>e.stopPropagation());
- const text={licensed:'Licencia activa',grace:'Licencia activa (sin poder comprobarla en línea; margen de 14 días)',demo:'Modo demo',demo_expired:'La demo ha terminado: el sonido está silenciado',
+ const text={welcome:'Bienvenido: elige cómo quieres empezar (el sonido está silenciado hasta entonces)',licensed:'Licencia activa',grace:'Licencia activa (sin poder comprobarla en línea; margen de 14 días)',demo:'Modo demo',demo_expired:'La demo ha terminado: el sonido está silenciado',
   needs_online:'Hay que verificar la licencia: conéctate a Internet',revoked:'Licencia no válida en este equipo: el sonido está silenciado',term_ended:'La licencia ha caducado: el sonido está silenciado',open:'Sin licencia (versión abierta)'};
  function render(i){
   info=i;if(!i||!i.enabled){btn.hidden=true;overlay.classList.remove('open');return}
-  btn.hidden=false;const bad=i.blocked,demo=i.state==='demo';
-  btn.className=bad||demo?'warn':'ok';btn.textContent=demo?('DEMO · '+i.demoDaysLeft+' d'):(bad?'ACTIVAR LICENCIA':'LICENCIA');
+  btn.hidden=false;const bad=i.blocked,demo=i.state==='demo',welcome=i.state==='welcome';
+  btn.className=bad||demo?'warn':'ok';btn.textContent=welcome?'EMPEZAR':demo?('DEMO · '+i.demoDaysLeft+' d'):(bad?'ACTIVAR LICENCIA':'LICENCIA');
   let line=text[i.state]||i.state;
   if(i.state==='demo')line+=' · quedan '+i.demoDaysLeft+(i.demoDaysLeft===1?' día':' días');
   if(i.expiresAt>0&&!bad)line+=' · caduca el '+new Date(i.expiresAt).toLocaleDateString();
-  const st=$l('lic-state');st.textContent=line;st.className=bad?'bad':(demo||i.state==='grace'?'mid':'');
+  $l('lic-demo').hidden=!welcome;$l('lic-demo').disabled=!!i.busy;$l('lic-close').hidden=welcome;
+  if(welcome&&!overlay.classList.contains('open'))open();
+  const st=$l('lic-state');st.textContent=line;st.className=welcome?'mid':bad?'bad':(demo||i.state==='grace'?'mid':'');
   const msg=$l('lic-msg');msg.textContent=i.message||'';msg.className=/no es|no válida|ya está|otra edición|caduc|sin conexión|no responde|no se pudo/i.test(i.message||'')?'bad':'';
   $l('lic-buy').hidden=!i.canBuy;$l('lic-deactivate').hidden=!(i.state==='licensed'||i.state==='grace');
   $l('lic-activate').disabled=!!i.busy;$l('lic-deactivate').disabled=!!i.busy;
@@ -46,7 +48,8 @@
  function close(){overlay.classList.remove('open');clearInterval(timer);timer=setInterval(refresh,15000)}
  btn.addEventListener('click',open);$l('lic-close').addEventListener('click',close);
  $l('lic-activate').addEventListener('click',async()=>{const key=$l('lic-key').value.trim();if(key.length<8){$l('lic-msg').textContent='Escribe la clave completa.';$l('lic-msg').className='bad';return}render(await call('licenseActivate',key))});
- $l('lic-key').addEventListener('keydown',e=>{if(e.key==='Enter')$l('lic-activate').click();if(e.key==='Escape')close()});
+ $l('lic-key').addEventListener('keydown',e=>{if(e.key==='Enter')$l('lic-activate').click();if(e.key==='Escape'&&!(info&&info.state==='welcome'))close()});
+ $l('lic-demo').addEventListener('click',async()=>{render(await call('licenseStartDemo'));setTimeout(()=>{if(info&&info.state==='demo')close()},900)});
  $l('lic-deactivate').addEventListener('click',async()=>{render(await call('licenseDeactivate'))});
  $l('lic-buy').addEventListener('click',()=>call('licenseBuy'));
  timer=setInterval(refresh,15000);

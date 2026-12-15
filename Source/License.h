@@ -26,8 +26,8 @@
 #define KRICKER_DEMO_DAYS 7
 #endif
 namespace kricker {
-enum class LicenseState : int { Open, Licensed, Grace, Demo, DemoExpired, NeedsOnline, Revoked, TermEnded };
-inline bool blocksAudio(LicenseState s) { return s == LicenseState::DemoExpired || s == LicenseState::NeedsOnline || s == LicenseState::Revoked || s == LicenseState::TermEnded; }
+enum class LicenseState : int { Open, Licensed, Grace, Demo, DemoExpired, NeedsOnline, Revoked, TermEnded, Welcome };
+inline bool blocksAudio(LicenseState s) { return s == LicenseState::Welcome || s == LicenseState::DemoExpired || s == LicenseState::NeedsOnline || s == LicenseState::Revoked || s == LicenseState::TermEnded; }
 
 class LicenseManager final : private juce::Thread {
 public:
@@ -47,6 +47,7 @@ public:
 
  // Called from the message thread (UI). Both return immediately; the result shows up in info().
  void requestActivate(const juce::String& key) { if (!enabled) return; { const juce::ScopedLock l(lock); pendingKey = key.trim().toUpperCase(); pendingAction = 1; message = KRICKER_U8("Activando…"); } busy = true; wake.signal(); }
+ void requestStartDemo() { if (!enabled) return; { const juce::ScopedLock l(lock); pendingAction = 3; message = KRICKER_U8("Iniciando demo…"); } busy = true; wake.signal(); }
  void requestDeactivate() { if (!enabled) return; { const juce::ScopedLock l(lock); pendingAction = 2; message = KRICKER_U8("Desactivando…"); } busy = true; wake.signal(); }
  static void openBuyPage() { const juce::String url(KRICKER_BUY_URL); if (url.startsWith("https://")) juce::URL(url).launchInDefaultBrowser(); }
 
@@ -91,7 +92,7 @@ private:
    }
   }
   const auto now = juce::Time::currentTimeMillis();
-  if (keyHash.isEmpty() && demoStart == 0) demoStart = now;  // first run: the demo clock starts
+  // First run: no demo clock yet. The user chooses (demo / key / buy) in the welcome panel.
   if (lastSeen > now + day) { clockTampered = true; }         // clock moved back more than a day
   lastSeen = std::max(lastSeen, now);
   state = (int) computeState(now);
@@ -117,18 +118,19 @@ private:
    if (age <= graceMs) return LicenseState::Grace;
    return LicenseState::NeedsOnline;
   }
+  if (demoStart == 0) return LicenseState::Welcome;
   if (clockTampered || now > demoStart + (juce::int64) KRICKER_DEMO_DAYS * day) return LicenseState::DemoExpired;
   return LicenseState::Demo;
  }
  int demoDaysLeft() const {
-  if (keyHash.isNotEmpty()) return 0;
+  if (keyHash.isNotEmpty() || demoStart == 0) return 0;
   const auto left = demoStart + (juce::int64) KRICKER_DEMO_DAYS * day - juce::Time::currentTimeMillis();
   return left <= 0 ? 0 : (int) ((left + day - 1) / day);
  }
  static const char* stateName(LicenseState s) {
   switch (s) { case LicenseState::Open: return "open"; case LicenseState::Licensed: return "licensed"; case LicenseState::Grace: return "grace";
    case LicenseState::Demo: return "demo"; case LicenseState::DemoExpired: return "demo_expired"; case LicenseState::NeedsOnline: return "needs_online";
-   case LicenseState::Revoked: return "revoked"; case LicenseState::TermEnded: return "term_ended"; }
+   case LicenseState::Welcome: return "welcome"; case LicenseState::Revoked: return "revoked"; case LicenseState::TermEnded: return "term_ended"; }
   return "open";
  }
 
@@ -199,6 +201,12 @@ private:
    { const juce::ScopedLock l(lock); action = pendingAction; key = pendingKey; pendingAction = 0; }
    const auto now = juce::Time::currentTimeMillis();
    if (action == 1) { applyResult(post(makePayload("activate", key)), key, true); busy = false; }
+   else if (action == 3) {  // start the 7-day demo now; the server may remember an earlier start (reinstall)
+    { const juce::ScopedLock l(lock); if (demoStart == 0) demoStart = now; message = {}; }
+    const auto r = post(makePayload("demo", {})); const juce::ScopedLock l(lock);
+    if (r.network && r.body.hasProperty("started_at")) { const auto st = asInt(r.body.getProperty("started_at", 0)); if (st > 0 && st < demoStart) demoStart = st; if (!(bool) r.body.getProperty("success", false) && r.body.getProperty("code", {}).toString() == "expired") demoStart = std::min(demoStart, now - (juce::int64) KRICKER_DEMO_DAYS * day - 1); }
+    state = (int) computeState(now); save(); busy = false;
+   }
    else if (action == 2) {
     juce::String stored; { const juce::ScopedLock l(lock); stored = unscramble(keyEnc); }
     const auto r = post(makePayload("deactivate", stored));
@@ -210,7 +218,7 @@ private:
    } else if (now >= nextCheck) {
     nextCheck = now + recheckMs; juce::String stored; { const juce::ScopedLock l(lock); stored = unscramble(keyEnc); }
     if (stored.isNotEmpty()) applyResult(post(makePayload("verify", stored)), {}, false);
-    else {  // demo: adopt the earliest start the server remembers (blocks reinstall tricks)
+    else if (demoStart != 0) {  // demo: adopt the earliest start the server remembers (blocks reinstall tricks)
      const auto r = post(makePayload("demo", {})); const juce::ScopedLock l(lock);
      if (r.network && r.body.hasProperty("started_at")) { const auto s = asInt(r.body.getProperty("started_at", 0)); if (s > 0 && s < demoStart) demoStart = s; if (!(bool) r.body.getProperty("success", false) && r.body.getProperty("code", {}).toString() == "expired") demoStart = std::min(demoStart, now - (juce::int64) KRICKER_DEMO_DAYS * day - 1); state = (int) computeState(now); save(); }
     }
