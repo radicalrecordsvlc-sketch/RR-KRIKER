@@ -56,12 +56,14 @@ public:
  std::array<float,2> tone{},dcIn{},dcOut{};
  Engine(){for(auto& x:noise)x=rnd();}
  float rnd(){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return (float)(seed/2147483648.-1);}
- void prepare(double sr){sampleRate=sr;panic();smooth=values;master=std::pow(10.f,values[Volume]/20);lastMode=(int)values[Mode];lastQuality=(int)values[Quality];
+ void prepare(double sr){sampleRate=sr;panic();smooth=values;master=std::pow(10.f,values[Volume]/20);updateRates();}
+ // Sample-rate dependent coefficients. Changing Mode/Quality only calls this, so sounding voices keep playing.
+ void updateRates(){const double sr=sampleRate;lastMode=(int)values[Mode];lastQuality=(int)values[Quality];
   parameterSlew=(float)(1-std::exp(-1/(.004*sr)));cutSlew=(float)(1-std::exp(-1/(.00075*sr)));
   velocitySlew=(float)(1-std::exp(-1/(.004*sr*(values[Quality]>.5f?2:1))));
   dcFactor=(float)std::exp(-2*pi*8/(sr*(values[Quality]>.5f?2:1)));decimatorG=(float)std::tan(pi*.235);}
  void panic(){for(auto& v:voices)v=Voice{};for(auto& c:heldNotes)c.fill(false);for(auto& c:heldCounts)c.fill(0);haveMonoPitch.fill(false);pedal.fill(false);bends.fill(0);modWheels.fill(0);freePhase={};freeRandom={};tone={};dcIn={};dcOut={};decimator={};}
- void synchronise(){if((int)values[Mode]!=lastMode||(int)values[Quality]!=lastQuality){prepare(sampleRate);}
+ void synchronise(){if((int)values[Mode]!=lastMode||(int)values[Quality]!=lastQuality){const bool qualityChanged=(int)values[Quality]!=lastQuality;updateRates();if(qualityChanged){tone={};dcIn={};dcOut={};decimator={};}}
  }
  void release(Voice& v){v.held=false;v.sustained=false;const double sr=sampleRate*(values[Quality]>.5f?2:1);v.amp.off(values[Release],sr);v.filter.off(values[FRelease],sr);}
  void targetPitch(Voice& v,int note,bool glide){

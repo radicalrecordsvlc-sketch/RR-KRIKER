@@ -1,10 +1,16 @@
 # RADICAL KRICKER
 
-Sintetizador **VST3 para Windows x64** de Radical Records, pensado para sonidos *newstyle* (stabs, bajos, leads de pulso, timbres metálicos con FM y ring mod). Se inspira en la **arquitectura y la organización del Wasp clásico**, con una interfaz propia, moderna y compacta. Motor en C++ con JUCE; interfaz HTML + Canvas 2D dentro de WebView2.
+Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radical Records, pensado para sonidos *newstyle* (stabs, bajos, leads de pulso, timbres metálicos con FM y ring mod). Se inspira en la **arquitectura y la organización del Wasp clásico**, con una interfaz propia, moderna y compacta. Motor en C++ con JUCE; interfaz HTML + Canvas 2D dentro de WebView2.
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.8** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.9** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+
+## Capturas
+
+| Interfaz inicial (INIT) | Tamaño compacto | Tamaño pequeño |
+|---|---|---|
+| ![INIT](QA/Interface_INIT.png) | ![COMPACT](QA/Interface_COMPACT.png) | ![SMALL](QA/Interface_SMALL.png) |
 
 ## Contenido
 
@@ -22,6 +28,11 @@ Versión actual del código: **0.1.8** (en la raíz del repositorio). Los binari
 12. [Historial de versiones](#historial-de-versiones)
 13. [Problemas conocidos y análisis de bugs](#problemas-conocidos-y-análisis-de-bugs)
 14. [Licencia y créditos](#licencia-y-créditos)
+15. [Instaladores y descargas](#instaladores-y-descargas)
+16. [Licencias de uso (Payhip + Cloudflare)](#licencias-de-uso-payhip--cloudflare)
+17. [Actualizaciones automáticas](#actualizaciones-automáticas)
+18. [Seguridad y límites](#seguridad-y-límites)
+19. [Publicar una versión nueva](#publicar-una-versión-nueva)
 
 ## Estado del proyecto
 
@@ -31,6 +42,9 @@ Versión actual del código: **0.1.8** (en la raíz del repositorio). Los binari
 | Latencia añadida por el plugin | 0 muestras declaradas (Classic y Clean). El búfer de FL y de la tarjeta de sonido siguen aportando el suyo |
 | Presets Newstyle 1–3 | Adaptaciones de `.fst` del usuario; **no** son reproducciones certificadas del DSP original |
 | Ventana en blanco al reabrir en FL (0.1.8) | Arreglo con vigilante de reconstrucción, **sin verificar en FL Studio 26** |
+| Instaladores Windows x64 y macOS (.pkg), con versión «última» que se descarga sola | Compilan en GitHub Actions. No probados a mano en un Mac real |
+| Licencias (Payhip + Worker de Cloudflare), respuestas firmadas Ed25519 | Worker en producción y probado con una clave real; falta la prueba con el plugin instalado |
+| Autoupdate dentro del plugin (manifiesto firmado) | Implementado; pendiente de probar con una segunda versión publicada |
 | Prueba manual en FL Studio 26 | Pendiente |
 
 ## Características
@@ -202,6 +216,7 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
+| 0.1.9 | Licencias con Payhip y Cloudflare (respuestas firmadas Ed25519), actualizaciones automáticas con manifiesto firmado, instaladores de Windows y macOS con versión «última» en línea, cambios de *Mode*/*Quality* sin cortar voces, cola de notas sin bloqueos |
 | 0.1.8 | Vigilante contra ventana en blanco al reabrir en FL; corrección del bucle de `createWebView`; CI de Windows; CI de Windows y macOS; README completo |
 
 ## Problemas conocidos y análisis de bugs
@@ -209,12 +224,61 @@ CMakeLists.txt        build (CMake + Ninja)
 Informe completo con evidencias: [`Docs/ANALISIS_BUGS_v0.1.7.md`](Docs/ANALISIS_BUGS_v0.1.7.md). Pendientes principales:
 
 - **Ventana en blanco al reabrir (B1)**: causa probable identificada (JUCE destruye la ventana nativa antes que el editor; el WebView2 en caché queda inutilizable). Corregido en 0.1.8 con vigilante; falta confirmarlo en FL Studio 26.
-- **B2**: cambiar o automatizar *Mode* o *Quality* con una nota sonando silencia todas las voces.
-- **B3**: clic al robar la voz 17 en modo polifónico.
-- **B9**: el hilo de audio usa `MidiKeyboardState` (con bloqueo); conviene una cola sin bloqueos.
+- **B2** (corregido en 0.1.9): cambiar o automatizar *Mode* o *Quality* ya no corta las voces que suenan.
+- **B9** (corregido en 0.1.9): las notas del teclado de la interfaz llegan al hilo de audio por una cola sin bloqueos.
+- **B10** (corregido en 0.1.9): el tail declarada pasa de 10 s a 4 s.
+- **B3**: clic al robar la voz 17 en modo polifónico (pendiente).
 - Ataque o release a 0 producen cortes secos; el ruido de los osciladores sigue la afinación; el filtro de salida de *Clean* atenúa poco cerca de Nyquist.
 - No se ha medido equivalencia con Serum ni con el Wasp original.
 
 ## Licencia y créditos
 
 Código original del proyecto bajo **AGPL-3.0-or-later**, coherente con la opción de licencia abierta de la copia de JUCE incluida (con un pequeño parche para que WebView2 siga el cambio de ventana padre y se recupere de fallos de creación). Para distribuir una variante cerrada hay que revisar las licencias y disponer de las licencias comerciales aplicables. PolyBLEP: extracto de Martin Finke (licencia WDL/IPlug, ver cabecera de `PolyBlep.h`). WebView2: Microsoft (licencia en `ThirdParty/WebView2`). Más detalle en `Docs/FUENTES_Y_LICENCIAS.md` y `Docs/ARQUITECTURA_WASP.md`.
+
+## Instaladores y descargas
+
+Cada versión publicada en [Releases](../../releases) incluye:
+
+| Archivo | Para qué |
+|---|---|
+| `RADICAL-KRICKER-Setup-windows-x64.exe` | Instalador completo de Windows x64. Instala el VST3 en `Common Files\VST3`, guarda una copia de la versión anterior y aparece en *Aplicaciones* para desinstalar. Admite `--silent` y `--wait` (espera a que el DAW suelte el archivo) y `--uninstall` |
+| `RADICAL-KRICKER-Setup-macos.pkg` | Instalador de macOS (Apple Silicon e Intel, macOS 11+): VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones |
+| `Kriker (Windows) - Instalador ultima version.exe` | Instalador pequeño (el que se vende): descarga siempre la última versión y comprueba su SHA-256 |
+| `Kriker (macOS) - Instalador ultima version.pkg` | Igual para macOS |
+| `*-VST3-*.zip`, `*-Standalone-*.zip` | Instalación manual |
+| `latest.json`, `SHA256SUMS.txt` | Manifiesto de versión y sumas de comprobación |
+
+**Avisos de seguridad del sistema.** Los instaladores **no están firmados** (los certificados de código son de pago). Windows puede mostrar SmartScreen: *Más información → Ejecutar de todos modos*. En macOS, la primera vez abre el `.pkg` con clic derecho → *Abrir*. En macOS el bundle solo lleva firma *ad-hoc*.
+
+## Licencias de uso (Payhip + Cloudflare)
+
+- El producto se vende en Payhip con claves de licencia. El plugin pide la clave en el botón **LICENCIA** de la barra superior.
+- Un **Worker de Cloudflare** (`worker/kricker-license.js`, con KV) pregunta a Payhip si la clave es válida y la liga a **un solo equipo**. El plugin nunca conoce los secretos de Payhip; el KV guarda solo hashes.
+- Sin clave hay una **demo de 7 días**. La fecha de inicio la recuerda el servidor, así que reinstalar no la reinicia. Cuando acaba, el sonido se silencia.
+- El plugin vuelve a verificar la licencia cada 6 horas en segundo plano. Un fallo de red **nunca** quita una licencia pagada: hay 14 días de margen sin conexión. Si el servidor dice que la clave ya no es válida (reembolso, otro equipo), el cambio se aplica al reiniciar el plugin.
+- Botón **Desactivar en este equipo** para mover la licencia a otro ordenador.
+- Para ver el contrato y cómo desplegar el Worker: [`worker/README.md`](worker/README.md). Las compilaciones oficiales llevan `KRICKER_LICENSE_URL`, `KRICKER_PUBKEY` y `KRICKER_BUY_URL`. Si `KRICKER_LICENSE_URL` está vacío, el plugin queda abierto y sin licencia (compilación propia).
+- Los códigos de error del Worker son: `invalid`, `unavailable`, `wrong_edition`, `expired`, `in_use`, `not_owner`, `bad_request`, `unauthorized`.
+
+## Actualizaciones automáticas
+
+- Cada 12 horas el plugin lee `latest.json` del Worker. Cada entrada de plataforma lleva una **firma Ed25519**; si la firma no es válida, la versión se ignora.
+- Si hay una versión más nueva aparece un botón verde **ACTUALIZAR A x.y.z**. Al pulsarlo, el plugin descarga el instalador, comprueba que su SHA-256 coincide con el valor firmado y lo ejecuta.
+- **Windows:** el instalador se lanza con permiso de administrador (aviso UAC) en modo `--silent --wait` y reemplaza el VST3 cuando cierras el DAW. **macOS:** se instala el `.pkg` tras pedir la contraseña; hay que reiniciar el DAW.
+- Si `KRICKER_UPDATE_URL` o `KRICKER_PUBKEY` están vacíos, el actualizador queda desactivado.
+- Las versiones anteriores a la 0.1.9 no incluyen actualizador: hay que instalar la 0.1.9 a mano una vez.
+
+## Seguridad y límites
+
+- Las respuestas de licencia llevan firma Ed25519 y un código aleatorio por petición: no sirven un servidor falso, el archivo `hosts` ni respuestas grabadas. El archivo local de licencia está ligado al equipo y firmado.
+- **Ningún plugin local es imposible de crackear.** Quien parchee el binario puede saltarse la comprobación. Lo implementado sube el coste (no valen claves compartidas ni copiar archivos), pero no es inviolable.
+- Las firmas de la actualización autentican el manifiesto y la descarga ante terceros, pero confían en la cuenta de Cloudflare. La firma de código con certificado reconocido sigue pendiente.
+- La clave privada de firma está solo como secreto del Worker. No se guardan secretos en el repositorio.
+- **AGPL:** el código se publica bajo AGPL-3.0-or-later. Vender binarios obliga a ofrecer el código fuente a los compradores. Para un plugin cerrado hace falta una licencia comercial de JUCE.
+
+## Publicar una versión nueva
+
+1. Subir la versión en `CMakeLists.txt`, `Tools/Installer.cs` y `Tools/Installer.manifest`, y actualizar el historial.
+2. Lanzar el flujo de GitHub Actions *Build (Windows + macOS) and release* con el nombre de tag (por ejemplo `v0.1.9`). Compila, prueba y crea la release con todos los archivos de la tabla anterior.
+3. Copiar `latest.json` y los dos instaladores completos a la KV del Worker (claves `rel:latest.json` y `rel:<nombre de archivo>`), con las URLs del Worker, para que el autoupdate y los instaladores «última versión» los encuentren.
+4. Si cambian los instaladores pequeños, actualizar el archivo en Payhip.

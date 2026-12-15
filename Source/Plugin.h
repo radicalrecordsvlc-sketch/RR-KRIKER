@@ -13,7 +13,20 @@ public:
  juce::AudioProcessorValueTreeState state;
  kricker::LicenseManager license;
  kricker::Updater updater;
- juce::MidiKeyboardState keyboard;
+ // Lock-free queue for notes played from the on-screen keyboard: the audio thread never waits on the UI.
+ struct UiNotes {
+  void noteOn(int,int n,float v){push(n,(int)(v*127)+1);heldNote[(size_t)n]=true;}
+  void noteOff(int,int n,float){push(n,0);heldNote[(size_t)n]=false;}
+  void allNotesOff(int){for(int n=0;n<128;++n)if(heldNote[(size_t)n].exchange(false))push(n,0);}
+  void reset(){fifo.reset();for(auto& h:heldNote)h=false;}
+  void drain(juce::MidiBuffer& out){int a,b,c,d;const int n=fifo.getNumReady();fifo.prepareToRead(n,a,b,c,d);
+   for(int i=0;i<b;++i)add(out,items[(size_t)(a+i)]);for(int i=0;i<d;++i)add(out,items[(size_t)(c+i)]);fifo.finishedRead(b+d);}
+ private:
+  struct Item{int note,vel;};
+  void push(int n,int v){int a,b,c,d;fifo.prepareToWrite(1,a,b,c,d);if(b>0){items[(size_t)a]={n,v};fifo.finishedWrite(1);}}
+  static void add(juce::MidiBuffer& out,const Item& it){out.addEvent(it.vel>0?juce::MidiMessage::noteOn(1,it.note,(juce::uint8)juce::jlimit(1,127,it.vel-1)):juce::MidiMessage::noteOff(1,it.note),0);}
+  juce::AbstractFifo fifo{1024};std::array<Item,1024> items{};std::array<std::atomic<bool>,128> heldNote{};
+ } keyboard;
  void prepareToPlay(double,int)override;
  void releaseResources()override{}
  bool isBusesLayoutSupported(const BusesLayout&)const override;
@@ -22,7 +35,7 @@ public:
  bool acceptsMidi()const override{return true;}bool producesMidi()const override{return false;}
  bool hasEditor()const override{return true;}
  juce::AudioProcessorEditor* createEditor()override;
- double getTailLengthSeconds()const override{return 10;}
+ double getTailLengthSeconds()const override{return 4;}
  int getNumPrograms()override{return 1;}int getCurrentProgram()override{return 0;}
  void setCurrentProgram(int)override{}const juce::String getProgramName(int)override{return "User Patch";}
  void changeProgramName(int,const juce::String&)override{}

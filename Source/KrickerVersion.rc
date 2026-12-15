@@ -10,9 +10,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Radical Records\0"
    VALUE "FileDescription", "RADICAL KRICKER\0"
-   VALUE "FileVersion", "0.1.8\0"
+   VALUE "FileVersion", "0.1.9\0"
    VALUE "ProductName", "RADICAL KRICKER\0"
-   VALUE "ProductVersion", "0.1.8\0"
+   VALUE "ProductVersion", "0.1.9\0"
   END
  END
  BLOCK "VarFileInfo"

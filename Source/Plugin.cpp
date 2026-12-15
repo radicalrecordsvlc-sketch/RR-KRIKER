@@ -33,7 +33,7 @@ void StingProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuf
  engine.synchronise();
  if(auto* ph=getPlayHead())if(auto pos=ph->getPosition())if(auto bpm=pos->getBpm())if(std::isfinite(*bpm)&&*bpm>0)tempo=*bpm;
  engine.bpm=tempo.load();if(panicRequested.exchange(false))engine.panic();
- keyboard.processNextMidiBuffer(messages,0,buffer.getNumSamples(),true);
+ keyboard.drain(messages);
  auto it=messages.cbegin();const auto end=messages.cend();float p=0,pl=0,pr=0;
  for(int n=0;n<buffer.getNumSamples();++n){while(it!=end&&(*it).samplePosition<=n){midi((*it).getMessage());++it;}
   const auto out=engine.next();if(buffer.getNumChannels()==1)buffer.setSample(0,n,(out[0]+out[1])*.5f);
