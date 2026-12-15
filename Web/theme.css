@@ -136,3 +136,10 @@ footer{color:var(--muted)!important}
 #lic-actions button:disabled{opacity:.45;cursor:default}
 #lic-demo,#lic-activate{background:linear-gradient(#ff2d48,#b1001a)!important;border-style:solid!important}
 #lic-buy{background:#fff!important;color:#14090c!important;border-style:solid!important}
+
+/* Polish pass 3 */
+.screen-label,.screen-legend{background:#0b0709d9;padding:1px 6px;border-radius:3px;z-index:2}
+.sync-division{border-top:1px dashed #ff1f3a44!important}
+.sync-division select{background:#1a1114!important;border:1px solid #ff1f3a55!important;color:#fff!important;box-shadow:none!important;border-radius:5px}
+.sync-division span{opacity:.9}
+select:focus,button:focus-visible,input:focus-visible{outline:none;box-shadow:0 0 0 2px #ff1f3a66}
