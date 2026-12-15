@@ -86,19 +86,37 @@ jobs:
           ditto -c -k --keepParent "$APP" "dist/RADICAL-KRICKER-Standalone-macos-universal.zip"
           lipo -info "$VST/Contents/MacOS/"* || true
           VER=$(grep -m1 -oE 'VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | cut -d' ' -f2)
-          rm -rf pkgroot scripts pkgs; mkdir -p pkgroot/vst3 pkgroot/app scripts pkgs
+          rm -rf pkgroot scripts-vst3 scripts-app pkgs; mkdir -p pkgroot/vst3 pkgroot/app scripts-vst3 scripts-app pkgs
           ditto "$VST" "pkgroot/vst3/RADICAL KRICKER.vst3"
           ditto "$APP" "pkgroot/app/RADICAL KRICKER.app"
-          cat > scripts/postinstall <<'PS'
+          # Each component removes only its own previous version first, so the new install fully replaces the old one.
+          cat > scripts-vst3/preinstall <<'PS'
+          #!/bin/sh
+          rm -rf "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3" "/Library/Audio/Plug-Ins/VST3/RADICAL STING.vst3"
+          exit 0
+          PS
+          cat > scripts-vst3/postinstall <<'PS'
           #!/bin/sh
           xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3" 2>/dev/null
+          exit 0
+          PS
+          cat > scripts-app/preinstall <<'PS'
+          #!/bin/sh
+          rm -rf "/Applications/RADICAL KRICKER.app"
+          exit 0
+          PS
+          cat > scripts-app/postinstall <<'PS'
+          #!/bin/sh
           xattr -dr com.apple.quarantine "/Applications/RADICAL KRICKER.app" 2>/dev/null
           exit 0
           PS
-          sed -i '' 's/^          //' scripts/postinstall
-          chmod +x scripts/postinstall
-          pkgbuild --root pkgroot/vst3 --identifier com.radicalrecords.kricker.vst3 --version "$VER" --install-location "/Library/Audio/Plug-Ins/VST3" --scripts scripts pkgs/vst3.pkg
-          pkgbuild --root pkgroot/app --identifier com.radicalrecords.kricker.app --version "$VER" --install-location "/Applications" pkgs/app.pkg
+          chmod +x scripts-vst3/* scripts-app/*
+          for part in vst3 app; do
+            pkgbuild --analyze --root pkgroot/$part pkgroot/$part.plist >/dev/null
+            /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" pkgroot/$part.plist
+          done
+          pkgbuild --root pkgroot/vst3 --component-plist pkgroot/vst3.plist --identifier com.radicalrecords.kricker.vst3 --version "$VER" --install-location "/Library/Audio/Plug-Ins/VST3" --scripts scripts-vst3 pkgs/vst3.pkg
+          pkgbuild --root pkgroot/app --component-plist pkgroot/app.plist --identifier com.radicalrecords.kricker.app --version "$VER" --install-location "/Applications" --scripts scripts-app pkgs/app.pkg
           cat > distribution.xml <<EOF
           <?xml version="1.0" encoding="utf-8"?>
           <installer-gui-script minSpecVersion="2">
@@ -138,6 +156,7 @@ jobs:
           [ "$(/usr/bin/plutil -extract macos.url raw -o - t.json)" = "https://x.test/a.pkg" ] || { echo "plutil parse FAILED"; exit 1; }
           [ "$(/usr/bin/plutil -extract macos.sha256 raw -o - t.json)" = "abc" ] || exit 1
           bash -n onlinescripts/postinstall
+          for f in scripts-vst3/* scripts-app/*; do sh -n "$f"; done
           pkgutil --check-signature dist/RADICAL-KRICKER-Setup-macos.pkg || true
           pkgutil --payload-files dist/RADICAL-KRICKER-Setup-macos.pkg | head -20 || true
           shasum -a 256 dist/*

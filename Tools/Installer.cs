@@ -74,6 +74,13 @@ internal static class Installer
                 legacyBackedUp = true;
             }
             Directory.Move(stagedBundle, bundle);
+            // The new version is in place: the old program is replaced, so remove its leftovers (no stale copies, no clutter).
+            if (!selfTest)
+            {
+                try { if (backedUp && Directory.Exists(backup)) Directory.Delete(backup, true); } catch (Exception) { }
+                try { if (legacyBackedUp && Directory.Exists(legacyBackup)) Directory.Delete(legacyBackup, true); } catch (Exception) { }
+                try { if (Directory.Exists(backupRoot) && Directory.GetFileSystemEntries(backupRoot).Length == 0) Directory.Delete(backupRoot); } catch (Exception) { }
+            }
             if (!selfTest) RegisterInstall(bundle);
             if (!selfTest && !silent) MessageBox.Show("RADICAL KRICKER instalado en " + destination + "\n\nEn FL Studio: Options > Manage plugins. Activa Verify plugins y Rescan previously verified plugins, y pulsa Find installed plugins.\n\nLos nombres de canales ya guardados y de favoritos pueden conservar Sting: puedes renombrarlos en FL Studio.", "Radical Records Kricker", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
