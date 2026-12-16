@@ -66,6 +66,10 @@ stage_copies(){  # 120 -> 60 keeps every other frame exactly (fps filter on an i
   ffmpeg -y -v error -i "$M" -vf "fps=60,scale=1080:1920:flags=lanczos" -c:v libx264 -preset slow -crf 17 -maxrate 14M -bufsize 28M -g 120 -pix_fmt yuv420p \
     -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a copy -movflags +faststart "$W/RADICAL-KRICKER-Promo-1080p-60fps.mp4"
 }
-stage_verify(){ for f in "$W"/RADICAL-KRICKER-Promo-*.mp4; do "$PY" "$SKILL/verificar.py" "$f"; done; }
+stage_verify(){
+  "$PY" "$SKILL/verificar.py" "$W/RADICAL-KRICKER-Promo-4K-120fps.mp4" --fps 120 --size $SIZE --duration 42
+  "$PY" "$SKILL/verificar.py" "$W/RADICAL-KRICKER-Promo-4K-60fps.mp4" --fps 60 --size $SIZE --duration 42
+  "$PY" "$SKILL/verificar.py" "$W/RADICAL-KRICKER-Promo-1080p-60fps.mp4" --fps 60 --size 1080x1920 --duration 42
+}
 stages=${*:-audio logo capture shots encode assemble copies verify}
 for s in $stages; do echo "== $s"; "stage_$s"; done
