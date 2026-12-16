@@ -694,7 +694,7 @@
   const tile=surface(208,208),g=tile.getContext('2d'),noise=g.createImageData(208,208);
   for(let i=0;i<noise.data.length;i+=4){
    noise.data.fill(rnd()>.5?255:0,i,i+3);
-   noise.data[i+3]=rnd()*9;
+   noise.data[i+3]=rnd()*3.5;
   }
   g.putImageData(noise,0,0);
   grain=ov.querySelector('.grain');
@@ -919,7 +919,10 @@
   const red=Math.max(.31*impact(3,.34),.29*impact(21,.3),.19*impact(33,.18));
   flash.style.background=white>red?'#fff5f4':'#ff152a';
   flash.style.opacity=Math.max(white,red);
-  grain.style.backgroundPosition=`${(f*83)%208}px ${(f*37)%208}px`;
+  // Hold a fine grain pattern for a sixteenth note. Full-strength white noise
+  // on every frame spends most of the H.264 bitrate on otherwise quiet areas.
+  const grainStep=Math.floor(4*f/(D.beat*D.fps));
+  grain.style.backgroundPosition=`${(grainStep*83)%208}px ${(grainStep*37)%208}px`;
   await new Promise(requestAnimationFrame);return true;
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(build,300));else setTimeout(build,300);
