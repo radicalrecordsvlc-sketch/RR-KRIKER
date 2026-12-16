@@ -4,6 +4,8 @@
  const x=new XMLHttpRequest();x.open('GET','/__promo.json',false);x.send();const D=JSON.parse(x.responseText);
  let T=0;const eOut=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),4);const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
  // capture.cjs passes only kicksample starts. Quantize once, never integrate over earlier calls.
+ // Keep the 30 Hz art direction for spatial spacing and shutter duration.
+ const referenceRate=30;
  const frameAt=t=>Math.round(t*D.fps);
  const progress=(t,start,end)=>clamp((t-start)/(end-start),0,1);
  const kicks=D.drums.map(frameAt);
@@ -170,7 +172,7 @@
    const gain=visibility*(.73+.32*power)*clamp(3.35/z,.21,1.14)*(.86+.14*cos(h*3.43-u*6));
    // Assign one real analysis frame to each plane. A plane retains its waveform
    // while the camera approaches, so it never pops between unrelated transients.
-   const wave=scopeAt(t0+(i%Math.round((t1-t0)*D.fps))/D.fps)[2]||[],n=wave.length;
+   const wave=scopeAt(t0+(i%Math.round((t1-t0)*referenceRate))/referenceRate)[2]||[],n=wave.length;
    let amplitude=.016;
    for(let j=0;j<n;j++)amplitude=Math.max(amplitude,Math.abs(wave[j]));
    const dx=pathX(h)-camX,dy=pathY(h)-camY,twist=.12*h+.08*sin(h*.6)+dir*.33*u;
@@ -752,9 +754,9 @@
   }
   c.strokeStyle='#f11b30';c.globalAlpha=.17*energy;c.lineWidth=.7;c.stroke();c.restore();
   // Rotate a stack of oscilloscope traces about the vertical axis and project them.
-  const yaw=camState.ry*.013,frame=frameAt(t);
+  const yaw=camState.ry*.013;
   for(let j=10;j>=0;j--){
-   const waveform=j?scopeAt((frame-j*2)/D.fps)[2]:scope;
+   const waveform=j?scopeAt(t-j*2/referenceRate)[2]:scope;
    c.beginPath();
    for(let i=0;i<waveform.length;i+=j?3:1){
     const x=(i/255-.5)*660,z=j*34+x*Math.sin(yaw),scale=710/(710+z);
@@ -861,19 +863,23 @@
   const whip=Math.sin(Math.PI*progress(t,8.55,9));
   const dive=Math.sin(Math.PI*progress(t,26.55,27));
   const slide=Math.sin(Math.PI*progress(t,20.55,21+D.beat));
-  const frame=frameAt(t-33);
-  const split=[-1,.8,-.52,.23][frame]||0;
+  const glitch=(t-33)*referenceRate,offsets=[-1,.8,-.52,.23,0];
+  const index=Math.floor(glitch);
+  const split=glitch>=0&&glitch<4?lerp(offsets[index],offsets[index+1],glitch-index):0;
   const pull=1-eOut((t-15)/D.beat);
   const reveal=t>=15&&t<15+D.beat?pull:0;
   const wide=progress(t,39,39+D.beat);
-  const y=960-c.cy+Math.cos(t*151)*4*kick+475*ease(wide)+860*fall;
-  const x=540-c.cx+Math.sin(t*173)*6*kick-465*whip+87*slide+split*44;
+  // The old shake was sampled above Nyquist. Use the equivalent lower
+  // frequencies so the new in-between poses follow the same direction.
+  const shake=2*Math.PI*referenceRate;
+  const y=960-c.cy+Math.cos(t*(151-shake))*4*kick+475*ease(wide)+860*fall;
+  const x=540-c.cx+Math.sin(t*(173-shake))*6*kick-465*whip+87*slide+split*44;
   const z=c.z*(1+.87*dive+.44*reveal-.13*wide);
   const yaw=c.ry+whip*23-31*slide+fall*18;
   cam.style.transformOrigin=`${c.cx}px ${c.cy}px`;
   cam.style.transform=`translate(${x}px,${y}px) rotateY(${yaw}deg) rotateX(${c.rx-40*fall}deg) rotateZ(${dive*12+split*3}deg) scale(${z},${z*(1+.48*fall)})`;
   // Use neither the kick shake nor the steady camera orbit to trigger aberration.
-  const prev=camAt(Math.max(0,t-1/D.fps)),cur=camAt(t);
+  const prev=camAt(Math.max(0,t-1/referenceRate)),cur=camAt(t);
   const speed=Math.hypot(cur.x-prev.x,cur.y-prev.y,360*(cur.z-prev.z));
   const fast=Math.max(progress(speed,48,141),Math.abs(split),whip,reveal);
   cam.style.filter=fast>.09?`blur(${(1.7*fast).toFixed(1)}px) drop-shadow(${8*fast}px 0 #02cfe269) drop-shadow(${-8*fast}px 0 #ff15368c)`:'';

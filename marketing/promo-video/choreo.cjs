@@ -2,7 +2,7 @@
 // captions and camera. build.cjs exports the audio part for render-audio.cpp and capture.cjs plays the rest.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..','..');
-const BPM=160,B=60/BPM,BAR=4*B,S16=B/4,bar=n=>n*BAR,FPS=30,DURATION=bar(28);
+const BPM=160,B=60/BPM,BAR=4*B,S16=B/4,bar=n=>n*BAR,FPS=60,DURATION=bar(28);
 // ---- parameters and presets (parsed from the plugin sources, so the promo always matches the real presets)
 const enumNames=fs.readFileSync(path.join(root,'Source/Parameters.h'),'utf8').match(/enum Param \{([^}]*)\}/)[1].split(',').map(s=>s.trim()).filter(Boolean);
 const specSrc=fs.readFileSync(path.join(root,'Source/Parameters.h'),'utf8');
