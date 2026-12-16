@@ -1,4 +1,7 @@
-#pragma once
+// Test copy: include guard instead of #pragma once. GCC/Clang treat byte-identical files as one
+// under #pragma once and would skip this copy (it must also land in namespace sting_old).
+#ifndef STING_BASELINE_0_1_1_POLYBLEP_H
+#define STING_BASELINE_0_1_1_POLYBLEP_H
 /*
  Altered extract of PolyBLEP by Martin Finke, ported from the Jesusonic code by Tale.
  https://github.com/martinfinke/PolyBLEP — PolyBLEP.cpp, blep() helper only.
@@ -28,3 +31,4 @@ inline double polyBlep(double t,double dt){
  return 0;
 }
 }
+#endif
