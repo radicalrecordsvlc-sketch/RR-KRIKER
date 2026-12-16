@@ -13,6 +13,7 @@
 # Needs: node + playwright, g++, ffmpeg, and a Python with numpy scipy opencv-python-headless moderngl pillow (PY=...).
 # Usage: ./build-4k.sh [audio logo capture shots encode assemble copies verify]   (no argument = all stages, in order)
 # The UI capture is the slow stage (~5 s per 4K frame per worker on CPU): ~1.5 h for 3780 frames with 4 workers.
+# The circuit-board interior (~27 s) takes ~50 s per 4K frame: PROMO_SHOT_TIMEOUT raises the 30 s screenshot timeout.
 set -euo pipefail
 cd "$(dirname "$0")"; HERE=$(pwd); SKILL=$(cd ../../.claude/skills/radical-video/scripts && pwd)
 PY=${PY:-python3}; W=${W:-build/4k}; FPS=120; SIZE=2160x3840
@@ -34,7 +35,7 @@ cv2.imwrite(sys.argv[2],(np.dstack([np.clip(cv2.GaussianBlur(up[...,:3],(0,0),1.
 E
 }
 stage_capture(){  # 4 workers over the three UI segments
-  export PROMO_FPS=$FPS PROMO_SCALE=2 METERS=$W/a/meters.json METERS_FPS=$FPS FRAMES_DIR=$W/frames
+  export PROMO_SHOT_TIMEOUT=600000 PROMO_FPS=$FPS PROMO_SCALE=2 METERS=$W/a/meters.json METERS_FPS=$FPS FRAMES_DIR=$W/frames
   run(){ for r in "$@"; do node capture.cjs "${r%-*}" "${r#*-}"; done; }
   run 360-1305 & run 1305-1620 1800-2430 & run 2430-3060 3240-3555 & run 3555-4500 & wait
 }

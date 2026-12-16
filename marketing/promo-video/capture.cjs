@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{const u=(req.url||'/').split('?')[0];
      list.push({x:bb.x,y:bb.y,w:bb.width,h:bb.height,src:'data:image/png;base64,'+(await e.screenshot({type:'png'})).toString('base64')})}
     await p.evaluate(l=>{window.__shots=l;for(const id of ['ov','chassis','sheen'])document.getElementById(id).style.visibility='';document.getElementById('instrument').style.webkitBoxReflect=''},list) }
   const t0=Date.now();
-  for(let f=from;f<to;f++){await p.evaluate(T=>window.__promoFrame(T),f/FPS);await p.screenshot({path:path.join(frames,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:93});
+  for(let f=from;f<to;f++){await p.evaluate(T=>window.__promoFrame(T),f/FPS);await p.screenshot({path:path.join(frames,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:93,timeout:+(process.env.PROMO_SHOT_TIMEOUT||30000)});
    if(f%150===0)console.log('frame',f,'/',total,((Date.now()-t0)/1000).toFixed(0)+'s')}
   if(errs.length)console.log('page errors:',errs.slice(0,5));
  }finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
