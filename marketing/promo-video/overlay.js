@@ -3,16 +3,33 @@
 (function(){
  const x=new XMLHttpRequest();x.open('GET','/__promo.json',false);x.send();const D=JSON.parse(x.responseText);
  let T=0;const eOut=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),4),eIn=k=>Math.pow(Math.max(0,Math.min(1,k)),3);const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
+ // capture.cjs passes only kicksample starts. Quantize once, never integrate over earlier calls.
+ const frameAt=t=>Math.round(t*D.fps);
+ const progress=(t,start,end)=>clamp((t-start)/(end-start),0,1);
+ const kicks=D.drums.map(frameAt);
+ function kickEnv(t){
+  const frame=frameAt(t),last=kicks.findLast(n=>n<=frame);
+  return last==null?0:Math.pow(1-clamp((frame-last)/(.2*D.fps),0,1),2);
+ }
+ function beatAt(t){
+  const [l,r,scope]=scopeAt(t),beat=Math.floor(t/D.beat);
+  const peak=Math.min(1,Math.max(l,r)/.32);
+  return {beat,bar:Math.floor(t/D.bar),phase:t/D.beat-beat,kick:kickEnv(t),peak,l,r,scope};
+ }
+ // Trigger even if Chromium requests no site icon until after the first capture.
+ const icon=document.createElement('link');
+ icon.rel='icon'; icon.href='/logo_emblem.png'; document.head.appendChild(icon);
  function valuesAt(t){let p=D.presetAt[0];for(const e of D.presetAt)if(e.t<=t)p=e;const v={...D.presets[p.index]};
   for(const r of D.ramps){if(r.t0<p.t||r.t0>t)continue;const k=r.t1>r.t0?Math.min(1,(t-r.t0)/(r.t1-r.t0)):1;v[r.id]=r.exp?r.from*Math.pow(r.to/r.from,k):r.from+(r.to-r.from)*k}return {v,patch:p.index}}
  const active=t=>D.notes.filter(n=>n.t<=t&&t<n.t+n.d);
  function snapshot(){const {v,patch}=valuesAt(T),m=D.meters[clamp(Math.round(T*D.fps),0,D.meters.length-1)]||[0,0,[]],a=active(T);
-  return Object.assign({},v,{patch,tempo:140,voices:Math.min(16,a.length),peak:Math.max(m[0],m[1]),peakL:m[0],peakR:m[1],scope:m[2],midiActivity:D.notes.filter(n=>n.t<=T).length})}
+  return Object.assign({},v,{patch,tempo:60/D.beat,voices:Math.min(16,a.length),peak:Math.max(m[0],m[1]),peakL:m[0],peakR:m[1],scope:m[2],midiActivity:D.notes.filter(n=>n.t<=T).length})}
  const cb=new Map();
  window.__JUCE__={backend:{addEventListener:(id,fn)=>cb.set(id,fn),emitEvent:(id,p)=>{if(id!=='__juce__invoke')return;let r=true;
   if(p.name==='snapshot'||p.name==='preset')r=snapshot();else if(p.name==='licenseInfo'||p.name==='updateInfo')r={enabled:false};
   setTimeout(()=>cb.get('__juce__complete')?.({promiseId:p.resultId,result:r}),0)}}};
- const css=`html,body{background:#050307!important;overflow:hidden}
+ const css=`#instrument,#instrument *{animation:none!important;transition:none!important}
+ html,body{background:#050307!important;overflow:hidden}
  #stage{position:fixed;inset:0;perspective:1700px;perspective-origin:50% 45%;overflow:hidden;background:radial-gradient(ellipse 120% 60% at 50% 38%,#2a0912 0%,#12060a 40%,#050307 75%)}
  #bg{position:absolute;inset:-10%;pointer-events:none}
  #floor{position:absolute;left:-50%;right:-50%;top:58%;height:120%;transform-origin:50% 0;transform:rotateX(78deg);background:
@@ -58,22 +75,29 @@
   const pt=f=>{if(!f.sel)return {x:innerWidth/2,y:innerHeight/2,z:f.zoom};const r=rectOf(f.sel);return r?{x:r.x+r.w/2,y:r.y+r.h/2,z:f.zoom}:{x:innerWidth/2,y:innerHeight/2,z:1}};
   const A=pt(a),B=pt(b);return {x:lerp(A.x,B.x,k),y:lerp(A.y,B.y,k),z:lerp(A.z,B.z,k)}}
  function camTransform(t){const c=camAt(t);
-  // beat pump on kicks
-  let pump=0;for(const d of D.drums){const dt=t-d;if(dt>=0&&dt<.18)pump=Math.max(pump,(1-dt/.18)*.008)}
+  const pump=kickEnv(t)*.011;
   const z=c.z*(1+pump),W=innerWidth,H=innerHeight;const tx=W/2-c.x*z,ty=H/2-c.y*z;
   // continuous orbit: wider angles on wide shots, gentle parallax when close
   const wide=clamp(1.7-c.z*.45,0.5,1);const ry=(Math.sin(t*.42)*18+Math.sin(t*.17+1)*7)*wide,rx=(12+Math.sin(t*.31+2)*6)*wide;return {z,tx,ty,rx,ry,cx:c.x,cy:c.y}}
  function elemPoint(sel,dx=.5,dy=.5){const e=document.querySelector(sel);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+r.width*dx,y:r.top+r.height*dy}}
- function knobNorm(id,v){const s=D.specs.find(s=>s.id===id);return (v-s.min)/(s.max-s.min)}
+ function knobNorm(id,v){
+  const spec=window.STING_SCHEMA.find(s=>s.id===id);
+  if(id==='cut')return Math.log(v/spec.min)/Math.log(spec.max/spec.min);
+  return Math.pow(clamp((v-spec.min)/(spec.max-spec.min),0,1),spec.skew);
+ }
  function kfStart(k){if(k.sel===null||k.sel===undefined)return {x:k.x*innerWidth,y:k.y*innerHeight};return elemPoint(k.sel,k.dx??.5,k.dy??.5)}
  function kfEnd(k,t){if(!k.drag)return kfStart(k);const p=elemPoint(`[data-knob="${k.knob}"] canvas`);const z=camTransform(t).z;const u=clamp((t-k.t)/(k.t1-k.t),0,1);
-  return {x:p.x+Math.sin(u*Math.PI)*6,y:p.y-(knobNorm(k.knob,lerp(k.from,k.to,ease(u)))-knobNorm(k.knob,k.from))*Math.min(70*z,170)}}
- const K=D.cursor.map(k=>k.drag?{...k,sel:`[data-knob="${k.knob}"] canvas`}:k);
+  return {x:p.x+Math.sin(u*Math.PI)*6,y:p.y-(knobNorm(k.knob,valuesAt(t).v[k.knob])-knobNorm(k.knob,k.from))*Math.min(70*z,170)}}
+ const K=D.cursor.map(k=>k.drag?{...k,sel:`[data-knob="${k.knob}"] canvas`}:k).sort((a,b)=>a.t-b.t);
  function cursorAt(t){let i=-1;for(let j=0;j<K.length;j++)if(K[j].t<=t)i=j;if(i<0)return kfStart(K[0]);const a=K[i],b=K[i+1];
   if(a.drag&&t<=a.t1)return kfEnd(a,t);const endA=a.drag?a.t1:a.t;const pa=a.drag?kfEnd(a,a.t1):kfStart(a);if(!b)return pa;
   const move=Math.min(.55,Math.max(.12,(b.t-endA)*.85)),start=b.t-move;if(t<start)return pa;const pb=kfStart(b);const k=ease(clamp((t-start)/move,0,1));
   const arc=Math.sin(k*Math.PI)*Math.min(60,Math.hypot(pb.x-pa.x,pb.y-pa.y)*.12);return {x:lerp(pa.x,pb.x,k),y:lerp(pa.y,pb.y,k)-arc}}
- function build(){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
+ async function build(){
+  // Disable the periodic JUCE poll. Only the virtual clock may advance the UI.
+  window.STING_VISIBILITY(false);
+  window.ingest(snapshot());
+  const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
   const stage=document.createElement('div');stage.id='stage';stage.innerHTML='<div id="bg"><div id="floor"></div></div>';
   cam=document.createElement('div');cam.id='cam';while(document.body.firstChild)cam.appendChild(document.body.firstChild);stage.appendChild(cam);document.body.appendChild(stage);
   const bg=stage.querySelector('#bg');for(let i=0;i<5;i++){const b=document.createElement('div');b.className='beam';b.style.left=(8+i*21)+'%';bg.appendChild(b);beams.push(b)}
@@ -91,7 +115,11 @@
   for(let i=0;i<6;i++){const r=document.createElement('div');r.className='ripple';ov.appendChild(r);ripples.push(r)}
   buildTunnel();buildMacro();
   cursorEl=ov.querySelector('#cursor');capEl=ov.querySelector('#cap');intro=ov.querySelector('#intro');outro=ov.querySelector('#outro');flash=ov.querySelector('.flash');
-  for(const k of D.camera)if(k.sel)rectOf(k.sel);window.__promoReady=true}
+  for(const k of D.camera)if(k.sel)rectOf(k.sel);
+  buildSig();sig.style.opacity=0;
+  await Promise.all([...document.images].map(img=>img.decode()));
+  window.__promoReady=true;
+ }
 
  // ---- waveform tunnel (inside the oscilloscope during the drum fills)
  let tun,tunWorld,tunCore,tunFl,rings=[],streaks=[];const TR=640,TN=36,TSP=250,TDEPTH=TN*TSP,TSPEED=3400;
@@ -301,7 +329,8 @@
   sheenEl.firstChild.style.left=(((t*22)%180)-50)+'%';
   const speed=(Math.hypot(c.tx-c2.tx,c.ty-c2.ty)+Math.abs(c.z-c2.z)*900)*.45;cam.style.filter=speed>6?`blur(${Math.min(3.2,(speed-6)*.09).toFixed(2)}px) drop-shadow(${Math.min(9,(speed-6)*.25).toFixed(1)}px 0 0 rgba(0,229,255,.35)) drop-shadow(${(-Math.min(9,(speed-6)*.25)).toFixed(1)}px 0 0 rgba(255,31,58,.45))`:'none';
   // engine state
-  window.STING_VISIBILITY(true);await new Promise(r=>setTimeout(r,8));keysAt(t);
+  window.ingest(snapshot());keysAt(t);
+  document.getElementById('midi-led').classList.toggle('lit',D.notes.some(n=>t>=n.t&&t<n.t+.2));
   // cursor
   const p=cursorAt(t);let press=0;for(const ct of clicks){const d=t-ct;if(d>=-.05&&d<.12)press=1}
   cursorEl.style.transform=`translate(${p.x}px,${p.y}px) scale(${press?.82:1})`;cursorEl.style.opacity=(t<bar*1.7||t>bar*26)?0:1;
@@ -330,6 +359,6 @@
   { const to=updateTunnel(t),mo=updateMacro(t);if(to>0){cursorEl.style.opacity=(1-to).toFixed(2);capEl.style.opacity=(+capEl.style.opacity*(1-to)).toFixed(2)}if(mo>0.5){capEl.style.opacity=0;ov.querySelector('#capbg').style.opacity=0}const hd=ov.querySelector('#hdr');hd.style.opacity=(+hd.style.opacity*(1-Math.max(to,mo,+(pcb&&pcb.style.opacity)||0))).toFixed(2) }
   // flashes on impacts and section changes
   let fl=0;for(const ft of [bar*26,bar*2,bar*6,bar*10,bar*14,bar*18,bar*22]){const d=t-ft;if(d>=0&&d<.25)fl=Math.max(fl,(1-d/.25)*(ft===bar||ft===bar*26?.55:.22))}flash.style.background=introFlash>fl?'#fff':'#ff1f3a';flash.style.opacity=Math.max(fl,introFlash);
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true};
+  await new Promise(requestAnimationFrame);return true};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(build,300));else setTimeout(build,300);
 })();
