@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.11** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.12** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 
@@ -222,7 +222,8 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
-| 0.1.11 | Voces robadas con fundido de 3 ms (sin clic), ruido independiente de la nota, tema visual pulido |
+| 0.1.12 | Contador de demo con días y horas (6D 11H) |
+| 0.1.11 | Presets Newstyle 4–6, pantalla de bienvenida (demo/clave/comprar), plugin ES/EN, manual PDF; voces robadas con fundido de 3 ms (sin clic), ruido independiente de la nota, tema visual pulido |
 | 0.1.10 | Instalador pequeño de macOS sin dependencia de python3 |
 | 0.1.9 | Licencias con Payhip y Cloudflare (respuestas firmadas Ed25519), actualizaciones automáticas con manifiesto firmado, instaladores de Windows y macOS con versión «última» en línea, cambios de *Mode*/*Quality* sin cortar voces, cola de notas sin bloqueos |
 | 0.1.8 | Vigilante contra ventana en blanco al reabrir en FL; corrección del bucle de `createWebView`; CI de Windows; CI de Windows y macOS; README completo |
