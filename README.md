@@ -44,6 +44,7 @@ Manual formal en PDF (estilo AutoPrevias), en español e inglés: [`docs/manual/
 |---|---|
 | Motor de audio (16 voces, 2 osciladores + sub, filtro, 2 LFO, 2 ADSR, distorsión) | Hecho. 47/47 pruebas de DSP pasan |
 | Latencia añadida por el plugin | 0 muestras declaradas (Classic y Clean). El búfer de FL y de la tarjeta de sonido siguen aportando el suyo |
+| Presets Newstyle 4–6 | Presets propios de Radical Records (`Presets/Radical`), guardados con el plugin |
 | Presets Newstyle 1–3 | Adaptaciones de `.fst` del usuario; **no** son reproducciones certificadas del DSP original |
 | Ventana en blanco al reabrir en FL (0.1.8) | Arreglo con vigilante de reconstrucción, **sin verificar en FL Studio 26** |
 | Instaladores Windows x64 y macOS (.pkg), con versión «última» que se descarga sola | Compilan en GitHub Actions. No probados a mano en un Mac real |
@@ -155,10 +156,11 @@ Los 50 parámetros se exponen al host para automatización. Los 49 originales co
 
 ## Presets
 
-Once posiciones de fábrica: **00 INIT** (una sierra en OSC1, filtro abierto, OSC3 mudo, sin FM/ring/dual/distorsión/LFO; ataque 3 ms, release 120 ms), 01 Radical Stab, 02 Old School Hoover, 03 Metal FM, 04 Sub Pressure, 05 Ring Alarm, 06 Afterhours Pad, 07 Pulse Movement y **08–10 Newstyle 1, 2 y 3**.
+Catorce posiciones de fábrica: **00 INIT** (una sierra en OSC1, filtro abierto, OSC3 mudo, sin FM/ring/dual/distorsión/LFO; ataque 3 ms, release 120 ms), 01 Radical Stab, 02 Old School Hoover, 03 Metal FM, 04 Sub Pressure, 05 Ring Alarm, 06 Afterhours Pad, 07 Pulse Movement y **08–13 Newstyle 1 a 6**.
 
 - Los ocho primeros son sonidos propios. Los tres Newstyle son adaptaciones de los archivos `kaza wasp.fst`, `kaza y vilra wasp.fst` y `tremendo wasp.fst` aportados por el usuario. `Presets/NEWSTYLE_CONVERSION.json` conserva cada valor bruto, su destino y la traducción aplicada; `Presets/LEEME_NEWSTYLE.md` explica el alcance real (los mapeos de frecuencia, tiempo, FM y distorsión son explícitos pero **no medidos** contra el Wasp).
-- Los tres Newstyle también están como `.stingpreset` independientes para cargarlos con **LOAD**.
+- Newstyle 4, 5 y 6 (posiciones 11–13) son presets propios de Radical Records guardados con el plugin; están en `Presets/Radical` y `node Tools/import-stingpresets.cjs` los vuelca a `FactoryPresets.h`.
+- Los seis Newstyle también están como `.stingpreset` independientes para cargarlos con **LOAD**.
 - `.stingpreset` es el estado completo del plugin (XML binario de JUCE). **LOAD no abre `.fst`**; para convertir más presets del Wasp clásico existe `Tools/convert-wasp-presets.cjs` (los de Wasp XT requieren revisar sus funciones adicionales).
 - `USER · MODIFIED` indica que has editado el sonido.
 
@@ -204,7 +206,7 @@ Source/               Engine.h Parameters.h PolyBlep.h FactoryPresets.h Plugin.c
 Web/                  interfaz: index.html app.js modern.css style.css schema.js
 Tests/ Tools/         pruebas y herramientas (instalador, esquema, conversión de presets)
 Docs/                 arquitectura, portamento, interfaz, nombre en FL, análisis de bugs
-Presets/ Examples/    Newstyle 1–3 (.stingpreset), informe de conversión, MIDI de ejemplo
+Presets/ Examples/    Newstyle 1–6 (.stingpreset), informe de conversión, MIDI de ejemplo
 QA/                   registros y capturas de pruebas de la entrega 0.1.7
 ThirdParty/           JUCE (con un parche) y WebView2
 Entrega_0.1.7/        binarios originales: VST3, Standalone e instalador

@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FACTORY_COUNT=$('#presets').options.length; // factory presets in the selector; the USER · MODIFIED entry is appended after them
 // Small, self-contained adapter for JUCE native function messages.
 if(window.__JUCE__?.postMessage&&!window.__JUCE__.backend){const listeners=new Map();window.__JUCE__.backend={addEventListener(e,fn){if(!listeners.has(e))listeners.set(e,[]);listeners.get(e).push(fn)},emitEvent(event,payload){window.__JUCE__.postMessage(JSON.stringify({eventId:event,payload}))},emitByBackend(e,payload){for(const fn of listeners.get(e)||[])fn(JSON.parse(payload))}}}
 const hosted=!!window.__JUCE__?.backend,pending=new Map();let sequence=0;
@@ -68,12 +69,12 @@ function render(){for(const id of dirty){const k=knobs.get(id);if(k){drawKnob(k.
  knobs.get('glide').range.title=state.mode?'Tiempo de portamento 0–500 ms. LEGATO: desliza solo notas solapadas.':'GLIDE requiere VOICE MODE: Mono. Usa notas normales del Piano Roll.';
  for(const r of all('[data-range]'))if(!editing.has(r.dataset.range))r.value=state[r.dataset.range];
  for(const n of [1,2]){const active=!!state['l'+n+'Sync'];$('#lfo'+n+' .sync-division').classList.toggle('inactive',!active);$('[data-select=l'+n+'Div]').disabled=!active;knobs.get('l'+n+'Rate').el.style.opacity=active?.4:1}
- $('#mix-value').textContent=Math.round((1-state.mix)*100)+' : '+Math.round(state.mix*100);$('#presets').selectedIndex=state.patch>=0?state.patch:11;$('#presets').style.color=state.patch<0?'#e7b28a':'';
+ $('#mix-value').textContent=Math.round((1-state.mix)*100)+' : '+Math.round(state.mix*100);$('#presets').selectedIndex=state.patch>=0?state.patch:FACTORY_COUNT;$('#presets').style.color=state.patch<0?'#e7b28a':'';
  drawEnv('#amp-env',['attack','decay','sustain','release']);drawEnv('#filter-env-canvas',['fAttack','fDecay','fSustain','fRelease']);drawResponse();drawWave();
 }
 async function loadPreset(index){if(index<0||index>10)return;releaseKeys();localUntil.clear();if(hosted){const result=await call('preset',index);if(result)ingest(result)}else{for(const s of schema){state[s.id]=s.def;dirty.add(s.id)}state.patch=index;status('VISTA PREVIA · SIN MOTOR',true);render()}}
 const userPatch=document.createElement('option');userPatch.textContent='USER · MODIFIED';userPatch.disabled=true;$('#presets').append(userPatch);
-$('#presets').addEventListener('change',()=>loadPreset($('#presets').selectedIndex));$('#prev').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+10)%11));$('#next').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+1)%11));$('#init').addEventListener('click',()=>loadPreset(0));
+$('#presets').addEventListener('change',()=>loadPreset($('#presets').selectedIndex));$('#prev').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+FACTORY_COUNT-1)%FACTORY_COUNT));$('#next').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+1)%FACTORY_COUNT));$('#init').addEventListener('click',()=>loadPreset(0));
 $('#save').addEventListener('click',()=>{if(hosted)call('file','save');else status('Guardar disponible en el plugin',true)});$('#load').addEventListener('click',()=>{if(hosted)call('file','load');else status('Cargar disponible en el plugin',true)});
 $('#panic').addEventListener('click',()=>{releaseKeys();call('panic')});$('#help').addEventListener('click',()=>$('#help-dialog').showModal());$('#close-help').addEventListener('click',()=>$('#help-dialog').close());
 const pressed=new Map(),keyElements=new Map();let pointerKey=null;

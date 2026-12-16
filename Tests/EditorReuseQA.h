@@ -1,4 +1,5 @@
 #pragma once
+#if JUCE_WINDOWS
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -39,3 +40,8 @@ inline int editorReuseQA(){
  check(p.getLatencySamples()==0,"Editor caching keeps zero sample audio latency");
  std::cout<<(failures?"EDITOR REUSE FAILED":"ALL EDITOR REUSE TESTS PASSED")<<std::endl;return failures?1:0;
 }
+#else
+#include <iostream>
+// The editor close/reopen check drives a real WebView2 window: Windows only.
+inline int editorReuseQA(){std::cout<<"SKIP editor reuse QA (Windows only)"<<std::endl;return 0;}
+#endif

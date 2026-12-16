@@ -1,4 +1,6 @@
-# Newstyle 1–3 para RADICAL KRICKER
+# Newstyle 1–6 para RADICAL KRICKER
+
+**Newstyle 4, 5 y 6** (posiciones 11, 12 y 13) son presets propios de Radical Records guardados directamente con el plugin. Están en `Presets/Radical/` y `node Tools/import-stingpresets.cjs` los añade a `Source/FactoryPresets.h`. Lo que sigue se refiere solo a Newstyle 1–3.
 
 Incluidos en el selector de fábrica, posiciones 08, 09 y 10. También se incluyen archivos independientes `.stingpreset` para cargarlos con **LOAD**. Necesitan esta versión de STING; el Wasp original no entiende este formato.
 

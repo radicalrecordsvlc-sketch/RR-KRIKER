@@ -35,7 +35,7 @@ Arrastra verticalmente los potenciómetros; Shift reduce la sensibilidad. Rueda 
 
 **SIZE** cambia la ventana a 70/80/90/100/125/150 %, limitado por el espacio disponible en pantalla; FIT adapta la vista. La vista inicial es 80 % (944 × 656 px de contenido). Se recuerda el tamaño elegido por el usuario y se conserva en el estado del proyecto. También puedes arrastrar la esquina de la ventana. Los LEDs MIDI/AUDIO y los dos medidores de salida reciben actividad y picos reales del motor.
 
-Once posiciones de fábrica: INIT, Radical Stab, Old School Hoover, Metal FM, Sub Pressure, Ring Alarm, Afterhours Pad, Pulse Movement y **Newstyle 1, 2 y 3**. Los ocho primeros son sonidos propios. Los tres Newstyle son adaptaciones de los archivos `.fst` proporcionados por el usuario; consultar `Presets/LEEME_NEWSTYLE.md` y el informe de conversión para distinguir los valores leídos de las curvas DSP aproximadas. LOAD/SAVE usa `.stingpreset`; el proyecto del DAW conserva todos los parámetros. `USER · MODIFIED` identifica una edición del sonido.
+Catorce posiciones de fábrica: INIT, Radical Stab, Old School Hoover, Metal FM, Sub Pressure, Ring Alarm, Afterhours Pad, Pulse Movement y **Newstyle 1 a 6**. Los ocho primeros son sonidos propios. Newstyle 4, 5 y 6 son presets propios de Radical Records guardados con el plugin (`Presets/Radical`). Los tres Newstyle son adaptaciones de los archivos `.fst` proporcionados por el usuario; consultar `Presets/LEEME_NEWSTYLE.md` y el informe de conversión para distinguir los valores leídos de las curvas DSP aproximadas. LOAD/SAVE usa `.stingpreset`; el proyecto del DAW conserva todos los parámetros. `USER · MODIFIED` identifica una edición del sonido.
 
 ## Compilar
 
