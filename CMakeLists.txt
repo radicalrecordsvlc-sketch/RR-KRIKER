@@ -68,6 +68,10 @@ add_executable(StingCompatibilityQA Tests/CompatibilityQA.cpp)
 target_compile_features(StingCompatibilityQA PRIVATE cxx_std_20)
 set_source_files_properties(Tests/CompatibilityQA.cpp PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/Engine.h;${CMAKE_CURRENT_SOURCE_DIR}/Source/Parameters.h;${CMAKE_CURRENT_SOURCE_DIR}/Source/FactoryPresets.h")
 add_test(NAME AudioCompatibility COMMAND StingCompatibilityQA)
+# Licensed builds mute audio on the welcome screen: start the demo first (fixture) for the tests that render the plugin.
+add_test(NAME LicenceDemoSeed COMMAND StingPluginQA --seed-demo)
+set_tests_properties(LicenceDemoSeed PROPERTIES FIXTURES_SETUP DemoLicence TIMEOUT 60)
+set_tests_properties(Plugin VST3Wrapper PROPERTIES FIXTURES_REQUIRED DemoLicence)
 
 add_test(NAME EditorReuse COMMAND StingPluginQA --editor-reuse)
 set_tests_properties(EditorReuse PROPERTIES TIMEOUT 200 ENVIRONMENT "RADICAL_KRICKER_UI_DATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/QA/WebViewRuntime")

@@ -2,7 +2,12 @@
 #include "../Source/FactoryPresets.h"
 #include <iostream>
 #include "EditorReuseQA.h"
-int main(int argc,char** argv){juce::ScopedJuceInitialiser_GUI gui;if(argc>1&&juce::String(argv[1])=="--editor-reuse")return editorReuseQA();int failed=0;auto check=[&](bool ok,const char* s){std::cout<<(ok?"PASS ":"FAIL ")<<s<<'\n';if(!ok)++failed;};
+int main(int argc,char** argv){juce::ScopedJuceInitialiser_GUI gui;if(argc>1&&juce::String(argv[1])=="--editor-reuse")return editorReuseQA();
+ // Licensed builds start on the welcome screen with audio muted until the user picks DEMO or a key.
+ // CI has no user: start the 7-day demo once (exactly what the DEMO button does) so the audio tests can run.
+ if(argc>1&&juce::String(argv[1])=="--seed-demo"){StingProcessor seed;if(seed.license.isEnabled()&&seed.license.getState()==kricker::LicenseState::Welcome){seed.license.requestStartDemo();for(int i=0;i<300&&(bool)seed.license.info().getProperty("busy",false);++i)juce::Thread::sleep(100);}
+  const bool ok=seed.license.allowsAudio();std::cout<<(ok?"PASS ":"FAIL ")<<"Licence state allows audio for the tests: "<<seed.license.info().getProperty("state",{}).toString()<<std::endl;return ok?0:1;}
+int failed=0;auto check=[&](bool ok,const char* s){std::cout<<(ok?"PASS ":"FAIL ")<<s<<'\n';if(!ok)++failed;};
  StingProcessor p;check(p.acceptsMidi()&&p.getTotalNumInputChannels()==0&&p.getTotalNumOutputChannels()==2,"Instrument bus and MIDI contract");check(p.getParameters().size()==sting::Count,"All 50 controls are host parameters, new Legato appended");
  p.prepareToPlay(48000,512);check(p.getLatencySamples()==0,"Optimized engine always reports zero sample latency");
  {for(int quality=0;quality<2;++quality){StingProcessor fast;fast.parameter("attack",0);fast.parameter("quality",quality);fast.prepareToPlay(48000,64);juce::AudioBuffer<float> block(2,64);juce::MidiBuffer notes;notes.addEvent(juce::MidiMessage::noteOn(1,60,(juce::uint8)100),17);fast.processBlock(block,notes);bool silent=true;for(int n=0;n<17;++n)silent&=block.getSample(0,n)==0;check(silent&&std::abs(block.getSample(0,17))>1e-8f&&fast.getLatencySamples()==0,"Classic/Clean produces audio on the MIDI event sample, no hidden delay");}}
