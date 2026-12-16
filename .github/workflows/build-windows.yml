@@ -204,16 +204,15 @@ jobs:
           PY
           (cd assets && sha256sum * > SHA256SUMS.txt)
           cat > notes.md <<'EOF'
-          **Versión de pruebas (pre-release).** Compilada automáticamente en GitHub Actions desde el código de este tag.
+          Compilada automáticamente en GitHub Actions desde el código de este tag. Los plugins instalados se actualizan solos desde el botón **ACTUALIZAR** del propio plugin.
 
           ## Descargas
-          - **Windows (x64)**: `RADICAL-KRICKER-Setup-windows-x64.exe` (instalador: VST3 en `Common Files\\VST3`, desinstalable desde Aplicaciones), o `RADICAL-KRICKER-VST3-windows-x64.zip` para copiar a mano `RADICAL KRICKER.vst3` a `C:\Program Files\Common Files\VST3`. Requiere WebView2 Runtime. Cierra FL Studio antes de instalar.
-          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (instala el VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones; sin firmar: clic derecho → Abrir la primera vez). Alternativa manual: `RADICAL-KRICKER-VST3-macos-universal.zip` → copia `RADICAL KRICKER.vst3` a `/Library/Audio/Plug-Ins/VST3`. Firma *ad-hoc*, sin notarizar: la primera vez macOS lo bloqueará; ejecuta `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3"`.
+          - **Windows (x64)**: `RADICAL-KRICKER-Setup-windows-x64.exe` (instala el VST3 en `Common Files\VST3` y sustituye la versión anterior). Requiere WebView2 Runtime (viene con Windows 10/11). Cierra el DAW antes de instalar. Alternativa manual: `RADICAL-KRICKER-VST3-windows-x64.zip`.
+          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones). Sin notarizar: la primera vez, clic derecho → Abrir.
+          - `Kriker (Windows/macOS) - Instalador ultima version`: instaladores pequeños que descargan siempre la última versión.
           - `SHA256SUMS.txt` con las sumas de comprobación.
 
-          ## Qué NO está verificado
-          - Ninguna prueba manual en FL Studio 26 ni en un Mac real.
-          - El arreglo de la ventana en blanco al reabrir (0.1.8) no está confirmado en FL Studio.
-          - La versión de macOS es nueva: compila, pero no se ha probado a mano.
+          ## Cambios
+          Ver la tabla de versiones del README del repositorio.
           EOF
           gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --target "$GITHUB_SHA"

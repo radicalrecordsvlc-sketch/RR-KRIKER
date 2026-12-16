@@ -15,6 +15,8 @@ Copy-Item -LiteralPath $setup -Destination $release
 Copy-Item -LiteralPath $vst -Destination (Join-Path $release 'VST3') -Recurse
 foreach($dir in @('Source','Web','Tools','Tests','Docs','Presets','Examples')){Copy-Item -LiteralPath (Join-Path $root $dir) -Destination (Join-Path $release 'Project') -Recurse}
 Copy-Item -LiteralPath (Join-Path $root 'Presets') -Destination $release -Recurse
+# Presets/Radical holds the source files of Newstyle 4-6, already exported next to the others: ship each preset once.
+Remove-Item -LiteralPath (Join-Path $release 'Presets/Radical') -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item -LiteralPath (Join-Path $root 'Examples') -Destination $release -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'Docs/PORTAMENTO_0_1_2_ES.md') -Destination (Join-Path $release 'PORTAMENTO_ES.md')
 Copy-Item -LiteralPath (Join-Path $root 'Docs/NOMBRE_EN_FL_STUDIO.md') -Destination (Join-Path $release 'NOMBRE_EN_FL_STUDIO.md')

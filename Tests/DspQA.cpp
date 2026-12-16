@@ -59,6 +59,8 @@ int main(int argc,char** argv){
  {Engine e;e.values[Dual]=1;e.values[Dist]=1;e.values[Drive]=36;e.values[Volume]=0;e.prepare(48000);for(int i=0;i<8;++i)e.noteOn(1,40+i*3,1);float peak=0;int pinned=0;bool finite=true;
   for(int i=0;i<48000;++i){const auto out=e.next();for(auto v:out){finite&=std::isfinite(v);peak=std::max(peak,std::abs(v));pinned+=std::abs(v)>=1.f;}}
   check(finite&&peak<=1.f&&pinned==0,"B6: 8 notes + Dual + Drive 36 dB at 0 dB master saturate softly, never pinned at full scale");}
+ {auto response=[](double f){Engine e;e.values[Quality]=1;e.prepare(48000);std::array<SVF,4> s{};double peak=0;for(int i=0;i<96000;++i){float y=(float)std::sin(2*pi*f*i/96000.);for(size_t j=0;j<4;++j)y=s[j].tick(y,e.decimatorG,Engine::decimatorK[j]).low;if(i>48000)peak=std::max(peak,(double)std::abs(y));}return 20*std::log10(peak);};
+  check(response(16000)>-.5&&response(28000)<-25&&response(32000)<-45,"B7: Clean decimation filter flat to 16 kHz, -25 dB at 28 kHz and -45 dB at 32 kHz (would alias to 20/16 kHz)");}
  {Engine e;e.prepare(48000);e.noteOn(1,60,.5f);float peak=0;for(int i=0;i<4800;++i)for(auto v:e.next())peak=std::max(peak,std::abs(v));check(peak>0&&peak<.891f,"B6: normal levels stay below the limiter knee (untouched)");}
  std::cout<<"Stress duration "<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<" s\n";
  if(argc>1){std::filesystem::create_directories(argv[1]);wav(std::filesystem::path(argv[1])/"INIT_SAW_A4.wav",saw);auto v=init;v[Wave1]=2;v[Wave2]=2;v[Mix]=1;v[Fm]=.3f;wav(std::filesystem::path(argv[1])/"FM_DEMO_A4.wav",render(v,48000));

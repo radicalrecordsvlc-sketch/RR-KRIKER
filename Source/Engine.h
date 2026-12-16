@@ -51,7 +51,8 @@ public:
  float master=.25f;Values smooth=defaults();int lastMode=0,lastQuality=0;
  float parameterSlew=0,cutSlew=0,velocitySlew=0,dcFactor=0,decimatorG=0;
  float lastVolume=999,masterTarget=0;
- std::array<std::array<SVF,2>,2> decimator{};
+ std::array<std::array<SVF,4>,2> decimator{};   // Clean: 8th-order Butterworth before dropping every other sample (B7)
+ static constexpr double decimatorK[4]={1.961570560806461,1.662939224605090,1.111140466039204,.390180644032256};  // 1/Q per section
  int latency()const{return 0;}
  
  std::array<float,2> tone{},dcIn{},dcOut{};
@@ -62,7 +63,7 @@ public:
  void updateRates(){const double sr=sampleRate;lastMode=(int)values[Mode];lastQuality=(int)values[Quality];
   parameterSlew=(float)(1-std::exp(-1/(.004*sr)));cutSlew=(float)(1-std::exp(-1/(.00075*sr)));
   velocitySlew=(float)(1-std::exp(-1/(.004*sr*(values[Quality]>.5f?2:1))));
-  dcFactor=(float)std::exp(-2*pi*8/(sr*(values[Quality]>.5f?2:1)));decimatorG=(float)std::tan(pi*.235);}
+  dcFactor=(float)std::exp(-2*pi*8/(sr*(values[Quality]>.5f?2:1)));decimatorG=(float)std::tan(pi*.225);}
  void panic(){for(auto& v:voices)v=Voice{};for(auto& c:heldNotes)c.fill(false);for(auto& c:heldCounts)c.fill(0);haveMonoPitch.fill(false);pedal.fill(false);bends.fill(0);modWheels.fill(0);freePhase={};freeRandom={};tone={};dcIn={};dcOut={};decimator={};}
  void synchronise(){if((int)values[Mode]!=lastMode||(int)values[Quality]!=lastQuality){const bool qualityChanged=(int)values[Quality]!=lastQuality;updateRates();if(qualityChanged){tone={};dcIn={};dcOut={};decimator={};}}
  }
@@ -188,7 +189,8 @@ public:
     // Master protection (B6): untouched below -1 dBFS, then a smooth tanh knee that never exceeds full scale
     // (was a hard clip). Slope 1 at the knee, so normal levels are bit-identical.
     {constexpr float knee=.891f;const float a=std::abs(out);if(a>knee)out=std::copysign(knee+(1-knee)*std::tanh((a-knee)/(1-knee)),out);}
-    if(clean){const auto low=decimator[c][0].tick(out,decimatorG,1.847759065).low;const auto filtered=decimator[c][1].tick(low,decimatorG,.765366865).low;if(subSample==1)sum[c]=filtered;}
+    if(clean){  // cutoff 0.45·fs of the output rate; k = 1/Q of the four Butterworth sections
+     float filtered=out;for(size_t s4=0;s4<4;++s4)filtered=decimator[c][s4].tick(filtered,decimatorG,decimatorK[s4]).low;if(subSample==1)sum[c]=filtered;}
     else sum[c]=out;
    }
   }
