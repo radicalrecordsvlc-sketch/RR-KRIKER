@@ -28,10 +28,12 @@
  for(const type of['keydown','keyup','keypress'])$l('lic-key').addEventListener(type,e=>e.stopPropagation());
  const text={welcome:'Bienvenido: elige cómo quieres empezar (el sonido está silenciado hasta entonces)',licensed:'Licencia activa',grace:'Licencia activa (sin poder comprobarla en línea; margen de 14 días)',demo:'Modo demo',demo_expired:'La demo ha terminado: el sonido está silenciado',
   needs_online:'Hay que verificar la licencia: conéctate a Internet',revoked:'Licencia no válida en este equipo: el sonido está silenciado',term_ended:'La licencia ha caducado: el sonido está silenciado',open:'Sin licencia (versión abierta)'};
+ // Compact counter: "6D 11H", "11H" on the last day; older plugin builds only send whole days.
+ function demoLeft(i){const h=i.demoHoursLeft;if(typeof h!=='number')return i.demoDaysLeft+' d';const d=Math.floor(h/24),r=h%24;return d?d+'D '+r+'H':r+'H'}
  function render(i){
   info=i;if(!i||!i.enabled){btn.hidden=true;overlay.classList.remove('open');return}
   btn.hidden=false;const bad=i.blocked,demo=i.state==='demo',welcome=i.state==='welcome';
-  btn.className=bad||demo?'warn':'ok';btn.textContent=welcome?'EMPEZAR':demo?('DEMO · '+i.demoDaysLeft+' d'):(bad?'ACTIVAR LICENCIA':'LICENCIA');
+  btn.className=bad||demo?'warn':'ok';btn.textContent=welcome?'EMPEZAR':demo?('DEMO · '+demoLeft(i)):(bad?'ACTIVAR LICENCIA':'LICENCIA');
   let line=text[i.state]||i.state;
   if(i.state==='demo')line+=' · quedan '+i.demoDaysLeft+(i.demoDaysLeft===1?' día':' días');
   if(i.expiresAt>0&&!bad)line+=' · caduca el '+new Date(i.expiresAt).toLocaleDateString();

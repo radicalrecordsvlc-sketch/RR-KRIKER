@@ -57,7 +57,7 @@ public:
   o->setProperty("enabled", enabled); o->setProperty("state", stateName((LicenseState) state.load()));
   o->setProperty("blocked", !allowsAudio()); o->setProperty("busy", busy.load());
   o->setProperty("edition", edition); o->setProperty("message", message);
-  o->setProperty("expiresAt", (juce::int64) expiresAt); o->setProperty("demoDaysLeft", demoDaysLeft());
+  o->setProperty("expiresAt", (juce::int64) expiresAt); o->setProperty("demoDaysLeft", demoDaysLeft()); o->setProperty("demoHoursLeft", demoHoursLeft());
   o->setProperty("canBuy", juce::String(KRICKER_BUY_URL).startsWith("https://"));
   return juce::var(o);
  }
@@ -126,6 +126,11 @@ private:
   if (keyHash.isNotEmpty() || demoStart == 0) return 0;
   const auto left = demoStart + (juce::int64) KRICKER_DEMO_DAYS * day - juce::Time::currentTimeMillis();
   return left <= 0 ? 0 : (int) ((left + day - 1) / day);
+ }
+ int demoHoursLeft() const {  // for the "6D 11H" counter: rounding up to whole days showed 7 D for the whole first day
+  if (keyHash.isNotEmpty() || demoStart == 0) return 0;
+  const juce::int64 hour = 3600000, left = demoStart + (juce::int64) KRICKER_DEMO_DAYS * day - juce::Time::currentTimeMillis();
+  return left <= 0 ? 0 : (int) ((left + hour - 1) / hour);
  }
  static const char* stateName(LicenseState s) {
   switch (s) { case LicenseState::Open: return "open"; case LicenseState::Licensed: return "licensed"; case LicenseState::Grace: return "grace";

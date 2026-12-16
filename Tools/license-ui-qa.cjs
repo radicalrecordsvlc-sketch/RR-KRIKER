@@ -21,6 +21,8 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'Web','.
   await page.click('#lic-demo');await page.waitForFunction(()=>window.__LIC.demoStarted&&!document.querySelector('#lic-overlay.open'),{},{timeout:4000});console.log('PASS Starting the demo calls the plugin and closes the panel');
 
   assert.match(await page.textContent('#lic-btn'),/DEMO · 7 d/);console.log('PASS Demo button shows remaining days');
+  await page.evaluate(()=>{Object.assign(window.__LIC.info,{state:'demo',blocked:false,demoDaysLeft:7,demoHoursLeft:155});window.STING_LICENSE.render(window.__LIC.info)});assert.match(await page.textContent('#lic-btn'),/DEMO · 6D 11H/);
+  await page.evaluate(()=>{Object.assign(window.__LIC.info,{demoDaysLeft:1,demoHoursLeft:11});window.STING_LICENSE.render(window.__LIC.info)});assert.match(await page.textContent('#lic-btn'),/DEMO · 11H$/);console.log('PASS Demo counter shows days and hours');
   await page.click('#lic-btn');assert.ok(await page.isVisible('#lic-overlay'));console.log('PASS Licence panel opens');
   await page.fill('#lic-key','abcde-12345-fghij');await page.keyboard.press('Enter');
   await page.waitForFunction(()=>/Licencia activa/.test(document.querySelector('#lic-state').textContent),{},{timeout:4000});
