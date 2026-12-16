@@ -45,7 +45,7 @@ def main():
     p.add_argument('output', type=Path, help='MP4 nuevo sin audio')
     p.add_argument('--start', type=float, default=0.0, help='inicio en segundos')
     p.add_argument('--duration', type=float, default=1.5, help='duración en segundos')
-    p.add_argument('--fps', type=int, default=60, choices=[30, 60])
+    p.add_argument('--fps', type=int, default=60, choices=[30, 60, 120])
     p.add_argument('--bpm', type=float, default=160.0, help='tempo de cámara')
     p.add_argument('--size', default='1080x1920', choices=['270x480','360x640','540x960','720x1280','1080x1920','2160x3840'])
     p.add_argument('--samples', type=int, help='submuestras temporales por fotograma, de 2 a 128')

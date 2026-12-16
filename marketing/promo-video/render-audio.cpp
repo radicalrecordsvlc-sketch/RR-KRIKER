@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <iterator>
@@ -40,8 +41,8 @@ int main(int argc,char** argv){
   if(!prepared){e.prepare(SR);prepared=true;}
   if(!bprep){eb.prepare(SR);bprep=true;}
   auto o=e.next();sL[n]=o[0];sR[n]=o[1];auto ob=eb.next();bL[n]=ob[0];bR[n]=ob[1];}
- // meters for the UI (30 fps), from the synth part only — that is what the plugin's own meters show
- {std::ofstream m(dir+"/meters.json");m<<"[";const size_t step=(size_t)(SR/30);bool first=true;
+ // meters for the UI (METER_FPS env, default 30 = video fps), from the synth part only — that is what the plugin's own meters show
+ {std::ofstream m(dir+"/meters.json");m<<"[";const double mfps=std::getenv("METER_FPS")?std::atof(std::getenv("METER_FPS")):30.0;const size_t step=(size_t)(SR/mfps);bool first=true;
   for(size_t f=0;f*step<(size_t)(end*SR);f++){const size_t c=f*step;float pl=0,pr=0;for(size_t i=c>=step?c-step:0;i<c;i++){pl=std::max(pl,std::fabs(sL[i]));pr=std::max(pr,std::fabs(sR[i]));}
    m<<(first?"":",")<<"["<<pl<<","<<pr<<",[";first=false;for(int i=0;i<256;i++){const size_t idx=c>=512?c-512+(size_t)i*2:0;m<<(i?",":"")<<(std::round(sL[idx]*1000)/1000);}m<<"]]";}
   m<<"]";}
