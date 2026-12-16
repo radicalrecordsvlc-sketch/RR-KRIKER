@@ -40,6 +40,7 @@
  'No se pudo iniciar el instalador (¿has cancelado el aviso de administrador?).':'The installer could not start (did you cancel the administrator prompt?).'};
  const RX=[[/^ACTUALIZAR A (.+)$/,'UPDATE TO $1'],[/^Descargando (.+)…$/,'Downloading $1…'],[/^Instalando (.+)…$/,'Installing $1…'],
   [/^Actualización (.+) lista: se aplicará al cerrar el DAW\.$/,'Update $1 ready: it will apply when you close the DAW.'],
+  [/^(.*) · quedan (?:(\d+) días? y )?(\d+) h$/,(m,a,d,h)=>a.replace(/^Modo demo$/,'Demo mode')+' · '+(d?d+(d==1?' day':' days')+' ':'')+h+' h left'],
   [/^(.*) · quedan (\d+) días?$/,(m,a,n)=>a.replace(/^Modo demo$/,'Demo mode')+' · '+n+(n==1?' day':' days')+' left'],
   [/^(.*) · caduca el (.+)$/,(m,a,d)=>tr(a)+' · expires '+d],
   [/^Tamaño elegido: (.+)$/,'Chosen size: $1'],[/ · Se aplica en el plugin$/,' · Applied in the plugin'],[/ · Activa MONO para deslizar notas$/,' · Enable MONO to glide notes'],
@@ -58,8 +59,8 @@
  function set(l){lang=l;localStorage.setItem('kricker.lang',l);document.documentElement.lang=l;sel&&(sel.value=l);
   if(l==='en'){busy=true;walk(document.body);busy=false}else restore()}
  let sel=null;
- const bar=document.querySelector('nav.toolbar');
- if(bar){sel=document.createElement('select');sel.id='lang-select';sel.setAttribute('aria-label','Language');sel.title='Language / Idioma';sel.innerHTML='<option value="es">ES</option><option value="en">EN</option>';sel.style.marginLeft='6px';
+ const bar=document.querySelector('header .serial')||document.querySelector('nav.toolbar');  // header: keeps the toolbar free for DEMO/UPDATE
+ if(bar){sel=document.createElement('select');sel.id='lang-select';sel.setAttribute('aria-label','Language');sel.title='Language / Idioma';sel.innerHTML='<option value="es">ES</option><option value="en">EN</option>';
   sel.addEventListener('change',()=>set(sel.value));bar.appendChild(sel)}
  obs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
  window.KRICKER_I18N={set,tr,get:()=>lang};

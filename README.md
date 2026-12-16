@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.12** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.13** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 
@@ -222,6 +222,7 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
+| 0.1.13 | Interfaz más fluida (refresco a ~30 fps), barra y textos pulidos (idioma en la cabecera, valores y medidor legibles), limitador suave de salida (B6), cargar un preset ya no cambia el tamaño de ventana (B11) |
 | 0.1.12 | Contador de demo con días y horas (6D 11H) |
 | 0.1.11 | Presets Newstyle 4–6, pantalla de bienvenida (demo/clave/comprar), plugin ES/EN, manual PDF; voces robadas con fundido de 3 ms (sin clic), ruido independiente de la nota, tema visual pulido |
 | 0.1.10 | Instalador pequeño de macOS sin dependencia de python3 |
@@ -237,6 +238,8 @@ Informe completo con evidencias: [`Docs/ANALISIS_BUGS_v0.1.7.md`](Docs/ANALISIS_
 - **B9** (corregido en 0.1.9): las notas del teclado de la interfaz llegan al hilo de audio por una cola sin bloqueos.
 - **B10** (corregido en 0.1.9): el tail declarada pasa de 10 s a 4 s.
 - **B3** (corregido en 0.1.11): ya no hay clic al robar la voz 17; la voz robada se apaga con un fundido de 3 ms.
+- **B6** (corregido en 0.1.13): la salida ya no recorta en seco; por encima de −1 dBFS satura suave y nunca llega a 0 dBFS. Por debajo no cambia nada.
+- **B11** (corregido en 0.1.13): LOAD de un preset ya no cambia el tamaño de ventana guardado.
 - **B4** (intencionado): Attack y Release a 0 son cortes secos a propósito; los presets Newstyle los usan.
 - El filtro de salida de *Clean* atenúa poco cerca de Nyquist.
 - No se ha medido equivalencia con Serum ni con el Wasp original.

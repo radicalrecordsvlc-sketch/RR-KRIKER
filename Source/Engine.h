@@ -185,8 +185,9 @@ public:
    for(size_t c=0;c<2;++c){float out=bus[c];
     if(values[Dist]>.5f){const float shaped=std::tanh(out*driveGain);tone[c]+=toneCoeff*(shaped-tone[c]);out=tone[c];}
     const float dc=out-dcIn[c]+dcFactor*dcOut[c];dcIn[c]=out;dcOut[c]=dc;out=std::isfinite(dc)?dc*master:0;
-    // Master protection does not colour signals below full scale.
-    out=clamp(out,-1,1);
+    // Master protection (B6): untouched below -1 dBFS, then a smooth tanh knee that never exceeds full scale
+    // (was a hard clip). Slope 1 at the knee, so normal levels are bit-identical.
+    {constexpr float knee=.891f;const float a=std::abs(out);if(a>knee)out=std::copysign(knee+(1-knee)*std::tanh((a-knee)/(1-knee)),out);}
     if(clean){const auto low=decimator[c][0].tick(out,decimatorG,1.847759065).low;const auto filtered=decimator[c][1].tick(low,decimatorG,.765366865).low;if(subSample==1)sum[c]=filtered;}
     else sum[c]=out;
    }

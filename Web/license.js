@@ -35,7 +35,7 @@
   btn.hidden=false;const bad=i.blocked,demo=i.state==='demo',welcome=i.state==='welcome';
   btn.className=bad||demo?'warn':'ok';btn.textContent=welcome?'EMPEZAR':demo?('DEMO · '+demoLeft(i)):(bad?'ACTIVAR LICENCIA':'LICENCIA');
   let line=text[i.state]||i.state;
-  if(i.state==='demo')line+=' · quedan '+i.demoDaysLeft+(i.demoDaysLeft===1?' día':' días');
+  if(i.state==='demo'){const h=i.demoHoursLeft;line+=typeof h!=='number'?' · quedan '+i.demoDaysLeft+(i.demoDaysLeft===1?' día':' días'):' · quedan '+(h>=24?Math.floor(h/24)+(h<48?' día':' días')+' y ':'')+(h%24)+' h'}
   if(i.expiresAt>0&&!bad)line+=' · caduca el '+new Date(i.expiresAt).toLocaleDateString();
   $l('lic-demo').hidden=!welcome;$l('lic-demo').disabled=!!i.busy;$l('lic-close').hidden=welcome;
   if(welcome&&!overlay.classList.contains('open'))open();

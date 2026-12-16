@@ -102,7 +102,8 @@ class StingView final:public juce::Component,private juce::Timer {
   auto safe=juce::Component::SafePointer<StingView>(this);
   chooser->launchAsync(save?(juce::FileBrowserComponent::saveMode|juce::FileBrowserComponent::canSelectFiles|juce::FileBrowserComponent::warnAboutOverwriting):(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles),[safe,save](const juce::FileChooser& f){if(!safe)return;auto file=f.getResult();if(file!=juce::File{}){
     if(save){juce::MemoryBlock b;safe->p.getStateInformation(b);if(!file.withFileExtension("stingpreset").replaceWithData(b.getData(),b.getSize()))juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,"Preset","No se pudo guardar el preset.");}
-    else{juce::MemoryBlock b;if(file.getSize()<1024*1024&&file.loadFileAsData(b))safe->p.setStateInformation(b.getData(),(int)b.getSize());}}
+    else{juce::MemoryBlock b;if(file.getSize()<1024*1024&&file.loadFileAsData(b)){  // a preset brings the sound, not the window size of whoever saved it (B11)
+      const double scale=safe->p.editorScale.load();const bool scaleSet=safe->p.editorScaleSet.load();safe->p.setStateInformation(b.getData(),(int)b.getSize());safe->p.editorScale=scale;safe->p.editorScaleSet=scaleSet;}}}
    juce::MessageManager::callAsync([safe]{if(safe)safe->chooser.reset();});});return true;
  }
  juce::WebBrowserComponent::Options browserOptions;
