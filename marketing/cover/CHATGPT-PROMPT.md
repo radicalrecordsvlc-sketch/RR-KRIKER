@@ -40,6 +40,36 @@ TEXT RULES (very important):
 
 ---
 
+## Portada para Payhip (cuadrada 1:1)
+
+Payhip no fija un tamaño: lo importante es la proporción, igual en todos los productos (https://help.payhip.com/article/231-optimize-product-images). Para la miniatura de la tienda, cuadrada.
+
+```
+This is the PRODUCT COVER IMAGE for my Payhip store page, where I sell the RADICAL KRICKER plugin. It is shown as a square thumbnail in the store grid and as the main image on the product page, so it must read clearly when small.
+
+Use these exact assets (open them first, do not redraw them):
+1. Real plugin interface: https://raw.githubusercontent.com/radicalrecordsvlc-sketch/RR-KRIKER/main/marketing/cover/ui-newstyle.png
+2. RR emblem logo: https://raw.githubusercontent.com/radicalrecordsvlc-sketch/RR-KRIKER/main/marketing/cover/logo_emblem.png
+3. RADICAL RECORDS logo: https://raw.githubusercontent.com/radicalrecordsvlc-sketch/RR-KRIKER/main/marketing/cover/logo_banner.png
+4. My current square cover (keep this layout, make it look more premium): https://raw.githubusercontent.com/radicalrecordsvlc-sketch/RR-KRIKER/main/marketing/cover/RADICAL-KRICKER-cover-square.png
+
+FORMAT: square 1:1, 2000x2000 px, PNG.
+
+LAYOUT:
+- Top area: "RADICAL" small in red (#FF2D48) with wide letter spacing, and under it "KRICKER" very large, heavy italic sans-serif (Inter Display Black Italic style), white with a deep red drop shadow (#B1001A) and red glow. It must stay readable when the image is shown at 300x300.
+- Under the title: "NEWSTYLE SYNTHESIZER", letter-spaced.
+- One row of 3 short badges only (fewer words so it reads small): "VST3 · WINDOWS · macOS", "14 PRESETS", and a solid red badge "7-DAY FREE DEMO".
+- Bottom half: the real interface from link 1, large, slight 3D tilt, thin red edge glow, red light spill and soft reflection. Keep it exactly as in the image: do not invent or change any control or text on it.
+- Small RR emblem (link 2) top-left and the RADICAL RECORDS logo (link 3) top-right, both small, unchanged.
+- Keep a safe margin of about 6% on every side; nothing important touching the edges.
+
+STYLE: near-black background (#07040A), deep red radial glow behind the plugin, subtle red perspective grid on the floor, fine film grain. Only black, deep red, hot red #FF1F3A and white. Premium plugin-company look, clean and high contrast.
+
+TEXT RULES: spell every text exactly as written, uppercase. The product name is KRICKER (K-R-I-C-K-E-R). No prices, no ratings, no reviews, no URLs, no other brand names, no people or studio gear.
+```
+
+---
+
 ## Versión con links (pegar directamente, sin adjuntar nada)
 
 Los links solo funcionan mientras el repositorio sea **público**. Si ChatGPT dice que no puede abrirlos, descárgalos y adjúntalos como imágenes; es lo más fiable para generar imágenes.
