@@ -50,7 +50,7 @@ public:
  std::array<float,2048> noise{};uint32_t seed=0x52414449;uint64_t counter=0;
  float master=.25f;Values smooth=defaults();int lastMode=0,lastQuality=0;
  float parameterSlew=0,cutSlew=0,velocitySlew=0,dcFactor=0,decimatorG=0;
- float lastVolume=999,masterTarget=0;
+ float lastVolume=999,masterTarget=0,lastDrive=-999,driveCached=1,lastTone=-999;double lastToneSr=0,toneCached=0;
  std::array<std::array<SVF,4>,2> decimator{};   // Clean: 8th-order Butterworth before dropping every other sample (B7)
  static constexpr double decimatorK[4]={1.961570560806461,1.662939224605090,1.111140466039204,.390180644032256};  // 1/Q per section
  int latency()const{return 0;}
@@ -138,8 +138,11 @@ public:
   for(size_t p=0;p<Count;++p)if(specs[p].step<1)smooth[p]+=(p==Cut?cutSlew:slew)*(values[p]-smooth[p]);else smooth[p]=values[p];
   if(smooth[Volume]!=lastVolume){lastVolume=smooth[Volume];masterTarget=std::pow(10.f,smooth[Volume]/20);}
   master+=slew*(masterTarget-master);
-  const float driveGain=values[Dist]>.5f?std::pow(10.f,smooth[Drive]/20):1.f;
-  const float toneCoeff=values[Dist]>.5f?(float)(1-std::exp(-2*pi*(250+smooth[Tone]*15000)/sr)):0;
+  // pow/exp only when DRIVE or TONE actually move (they are smoothed, so this is most samples while a knob is still)
+  if(smooth[Drive]!=lastDrive){lastDrive=smooth[Drive];driveCached=std::pow(10.f,lastDrive/20);}
+  if(smooth[Tone]!=lastTone||sr!=lastToneSr){lastTone=smooth[Tone];lastToneSr=sr;toneCached=1-std::exp(-2*pi*(250+lastTone*15000)/sr);}
+  const float driveGain=values[Dist]>.5f?driveCached:1.f;
+  const float toneCoeff=values[Dist]>.5f?(float)toneCached:0;
   const std::array<double,2> rates{lfoRate(0),lfoRate(1)};
   std::array<float,2> sum{};
   for(int subSample=0;subSample<factor;++subSample){

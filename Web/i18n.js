@@ -34,7 +34,7 @@
  'El servicio de licencias no responde. Inténtalo más tarde.':'The licence service is not responding. Try again later.','No se pudo completar la operación.':'The operation could not be completed.',
  'No se pudo desactivar. Comprueba la conexión.':'Could not deactivate. Check your connection.',
  // updater
- 'DESCARGANDO…':'DOWNLOADING…','INSTALANDO…':'INSTALLING…','ACTUALIZADO · REINICIA EL DAW':'UPDATED · RESTART THE DAW','ERROR DE ACTUALIZACIÓN':'UPDATE ERROR',
+ 'DESCARGANDO…':'DOWNLOADING…','INSTALANDO…':'INSTALLING…','ACTUALIZADO · REINICIA EL DAW':'UPDATED · RESTART THE DAW','ERROR DE ACTUALIZACIÓN':'UPDATE ERROR','REINTENTAR ACTUALIZACIÓN':'RETRY UPDATE',
  'La descarga no es válida. Se reintentará más tarde.':'The download is not valid. It will be retried later.',
  'No se pudo instalar la actualización (¿has cancelado la contraseña?).':'The update could not be installed (did you cancel the password prompt?).',
  'No se pudo iniciar el instalador (¿has cancelado el aviso de administrador?).':'The installer could not start (did you cancel the administrator prompt?).'};

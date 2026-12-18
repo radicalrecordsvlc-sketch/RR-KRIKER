@@ -13,9 +13,9 @@
   else if(i.state==='downloading'){btn.textContent='DESCARGANDO…';btn.disabled=true}
   else if(i.state==='installing'){btn.textContent='INSTALANDO…';btn.disabled=true}
   else if(i.state==='done'){btn.textContent='ACTUALIZADO · REINICIA EL DAW';btn.disabled=true}
-  else{btn.className='err';btn.textContent='ERROR DE ACTUALIZACIÓN';btn.title=i.message||''}
+  else{btn.className='err';btn.textContent='REINTENTAR ACTUALIZACIÓN';btn.title=i.message||''}
  }
  async function refresh(){if(document.hidden)return;try{render(await call('updateInfo'))}catch(e){}}
- btn.addEventListener('click',async()=>{if(info&&info.state==='available')render(await call('updateInstall'));else if(info&&info.state==='error')render(await call('updateCheck'))});
+ btn.addEventListener('click',async()=>{if(info&&info.state==='available')render(await call('updateInstall'));else if(info&&info.state==='error')render(await call('updateInstall'))});
  setInterval(refresh,4000);refresh();
 })();

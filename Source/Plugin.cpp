@@ -27,7 +27,8 @@ void StingProcessor::midi(const juce::MidiMessage& m){if(m.isNoteOn()||m.isContr
  else if(m.isNoteOff())engine.noteOff(m.getChannel(),m.getNoteNumber());else if(m.isController())engine.controller(m.getChannel(),m.getControllerNumber(),m.getControllerValue());
  else if(m.isPitchWheel())engine.pitchWheel(m.getChannel(),m.getPitchWheelValue());}
 void StingProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& messages){juce::ScopedNoDenormals noDenormals;buffer.clear();
- if(!license.allowsAudio()){messages.clear();return;}  // demo over / licence revoked: silence, UI explains why
+ if(!license.allowsAudio()){keyboard.drain(messages);messages.clear();if(!audioBlocked){audioBlocked=true;engine.panic();}return;}  // demo over / licence revoked: silence, UI explains why
+ audioBlocked=false;
 
  for(size_t i=0;i<sting::Count;++i)engine.values[i]=raw[i]->load();
  engine.synchronise();
@@ -62,10 +63,10 @@ void StingProcessor::setStateInformation(const void* data,int bytes){if(auto xml
  auto tree=juce::ValueTree::fromXml(*xml);auto obsolete=tree.getChildWithProperty("id","response");if(obsolete.isValid())tree.removeChild(obsolete,nullptr);for(size_t i=0;i<sting::Count;++i){auto child=tree.getChildWithProperty("id",sting::specs[i].id);const auto& s=sting::specs[i];
   if(!child.isValid()){child=juce::ValueTree("PARAM");child.setProperty("id",s.id,nullptr);tree.addChild(child,-1,nullptr);}const float v=(float)child.getProperty("value",s.def);child.setProperty("value",std::isfinite(v)?juce::jlimit(s.min,s.max,v):s.def,nullptr);}
  state.replaceState(tree);patch=juce::jlimit(-1,sting::factoryCount-1,(int)tree.getProperty("patch",-1));const double scale=(double)tree.getProperty("editorScale",.8);editorScale=std::isfinite(scale)?juce::jlimit(.7,1.5,scale):.8;editorScaleSet=(bool)tree.getProperty("editorScaleSet",false);panicRequested=true;}}
-juce::var StingProcessor::snapshot()const{auto* obj=new juce::DynamicObject();
+juce::var StingProcessor::snapshot(bool full)const{auto* obj=new juce::DynamicObject();
  for(size_t i=0;i<sting::Count;++i)obj->setProperty(sting::specs[i].id,raw[i]->load());
- obj->setProperty("schema",schemaForUI);obj->setProperty("peak",peak.load());obj->setProperty("voices",activeVoices.load());obj->setProperty("tempo",tempo.load());obj->setProperty("patch",patch.load());
- obj->setProperty("license",license.info());obj->setProperty("peakL",peakL.load());obj->setProperty("peakR",peakR.load());obj->setProperty("midiActivity",(int)midiActivity.load());
+ if(full){obj->setProperty("schema",schemaForUI);obj->setProperty("license",license.info());}obj->setProperty("peak",peak.load());obj->setProperty("voices",activeVoices.load());obj->setProperty("tempo",tempo.load());obj->setProperty("patch",patch.load());
+ obj->setProperty("peakL",peakL.load());obj->setProperty("peakR",peakR.load());obj->setProperty("midiActivity",(int)midiActivity.load());
  juce::Array<juce::var> samples;const auto head=scopeHead.load(std::memory_order_acquire);for(size_t i=0;i<scope.size();++i)samples.add(scope[(head+i)%scope.size()].load(std::memory_order_relaxed));obj->setProperty("scope",samples);return obj;
 }
 namespace {
@@ -137,10 +138,10 @@ public:
    .withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
    .withNativeFunction("uiFrame",[this](const auto& a,auto done){++frames;if(a.size())frameCut=(float)a[0];done(true);})
    .withNativeFunction("uiReady",[this](const auto& a,auto done){++pageLoads;browserLoaded=true;if(a.size())pageToken=a[0].toString();notifyVisibility();done(true);})
-   .withNativeFunction("snapshot",[this](const auto&,auto done){if(!isShowing()){done(juce::var{});return;}++snapshotRequests;auto result=p.snapshot();result.getDynamicObject()->setProperty("editorSizing",sizeState());done(result);})
+   .withNativeFunction("snapshot",[this](const auto&,auto done){if(!isShowing()){done(juce::var{});return;}++snapshotRequests;auto result=p.snapshot(false);result.getDynamicObject()->setProperty("editorSizing",sizeState());done(result);})
    .withNativeFunction("resize",[this](const auto& a,auto done){if(a.size()){const double requested=(double)a[0];setScale(requested<=0?std::min(.9,maximumScale()):requested);commitSize();}done(sizeState());})
    .withNativeFunction("parameter",[this](const auto& a,auto done){done(a.size()>=2&&p.parameter(a[0].toString(),a[1]));})
-   .withNativeFunction("preset",[this](const auto& a,auto done){p.preset(a.size()?juce::jlimit(0,sting::factoryCount-1,(int)a[0]):0);done(p.snapshot());})
+   .withNativeFunction("preset",[this](const auto& a,auto done){p.preset(a.size()?juce::jlimit(0,sting::factoryCount-1,(int)a[0]):0);done(p.snapshot(false));})
    .withNativeFunction("panic",[this](const auto&,auto done){p.keyboard.allNotesOff(0);p.panicRequested=true;done(true);})
    .withNativeFunction("note",[this](const auto& a,auto done){if(a.size()>=2){int note=juce::jlimit(0,127,(int)a[0]);if((bool)a[1])p.keyboard.noteOn(1,note,.8f);else p.keyboard.noteOff(1,note,0);}done(true);})
    .withNativeFunction("licenseInfo",[this](const auto&,auto done){done(p.license.info());})

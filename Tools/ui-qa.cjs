@@ -16,6 +16,10 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'Web','.
  await test('Numeric entry supports exact value',async()=>{await page.locator('[data-knob=cut] input.knob-input').click({button:'right'});await page.locator('.value-entry').fill('1234');await page.locator('.value-entry').press('Enter');assert.equal(await page.evaluate(()=>STING_TEST.state.cut),1234)});
  await test('Keyboard has 24 notes and releases on pointerup',async()=>{assert.equal(await page.locator('.key').count(),24);const k=page.locator('.key[data-note="60"]');await k.click();assert.equal(await page.locator('.key.on').count(),0)});
  await test('Help dialog opens and closes',async()=>{await page.locator('#help').click();assert.ok(await page.locator('dialog').isVisible());await page.locator('#close-help').click();assert.ok(!await page.locator('dialog').isVisible())});
+ await test('Every factory preset (00-13) loads from the selector and the arrows',async()=>{const n=await page.locator('#presets option:not([disabled])').count();assert.equal(n,14);
+  for(const i of [11,12,13]){await page.locator('#presets').selectOption({index:i});assert.equal(await page.evaluate(()=>STING_TEST.state.patch),i)}
+  await page.locator('#next').click();assert.equal(await page.evaluate(()=>STING_TEST.state.patch),0);await page.locator('#prev').click();assert.equal(await page.evaluate(()=>STING_TEST.state.patch),13);
+  assert.equal(await page.evaluate(()=>{STING_TEST.loadPreset(14);STING_TEST.loadPreset(-1);STING_TEST.loadPreset(1.5);return STING_TEST.state.patch}),13)});
  await test('INIT restores one saw, sub and effects off',async()=>{await page.locator('#init').click();const s=await page.evaluate(()=>STING_TEST.state);assert.equal(s.wave1,0);assert.equal(s.ring,0);assert.equal(s.sub,0);assert.equal(s.mix,0);assert.equal(s.dist,0)});
  await page.setViewportSize({width:944,height:656});await page.screenshot({path:path.join(root,'QA/Interface_COMPACT.png')});
  await page.setViewportSize({width:820,height:570});await page.screenshot({path:path.join(root,'QA/Interface_SMALL.png')});

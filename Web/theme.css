@@ -155,3 +155,8 @@ select:focus,button:focus-visible,input:focus-visible{outline:none;box-shadow:0 
 .stereo-meter{grid-template-columns:8px 110px!important;grid-template-rows:6px 6px!important;gap:3px 5px!important}
 .stereo-meter label{font:700 7px/6px -apple-system,'Segoe UI',Arial,sans-serif!important;color:var(--muted)!important}
 .stereo-meter .meter-track,.stereo-meter .meter-track i{height:5px!important}
+/* meters move on the compositor: scaleX instead of width (no layout on every engine poll) */
+.stereo-meter .meter-track i,#meter-fill,#meter-fill-r{display:block;width:100%!important;transform:scaleX(0);transform-origin:0 50%;transition:transform .05s linear!important;will-change:transform}
+/* L and R share one look (R was inline before 0.1.15, so its width never applied and it never lit) */
+#meter-fill,#meter-fill-r{background:linear-gradient(90deg,#7aab72,#c3db7b,#eb9b64)!important}
+.stereo-meter.clipping #meter-fill,.stereo-meter.clipping #meter-fill-r{background:#f8798e!important;box-shadow:0 0 7px #ff658777}

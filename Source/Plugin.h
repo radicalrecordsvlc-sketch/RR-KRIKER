@@ -41,7 +41,8 @@ public:
  void changeProgramName(int,const juce::String&)override{}
  void getStateInformation(juce::MemoryBlock&)override;
  void setStateInformation(const void*,int)override;
- juce::var snapshot()const;
+ // full=false: what the UI polls 60 times a second (no schema, no licence: those have their own calls)
+ juce::var snapshot(bool full=true)const;
  bool parameter(const juce::String&,const juce::var&);
  void init();void preset(int);
  std::atomic<bool> panicRequested{false};
@@ -56,6 +57,6 @@ private:
  std::array<std::atomic<float>*,sting::Count> raw{};
  juce::var schemaForUI;
  std::array<std::atomic<float>,256> scope{};size_t scopeWrite=0;int scopeDivider=0;
- std::atomic<size_t> scopeHead{0};
+ std::atomic<size_t> scopeHead{0};bool audioBlocked=false;
  void midi(const juce::MidiMessage&);
 };

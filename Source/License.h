@@ -223,7 +223,7 @@ private:
    } else if (now >= nextCheck) {
     nextCheck = now + recheckMs; juce::String stored; { const juce::ScopedLock l(lock); stored = unscramble(keyEnc); }
     if (stored.isNotEmpty()) applyResult(post(makePayload("verify", stored)), {}, false);
-    else if (demoStart != 0) {  // demo: adopt the earliest start the server remembers (blocks reinstall tricks)
+    else if ([this] { const juce::ScopedLock l(lock); return demoStart != 0; }()) {  // demo: adopt the earliest start the server remembers (blocks reinstall tricks)
      const auto r = post(makePayload("demo", {})); const juce::ScopedLock l(lock);
      if (r.network && r.body.hasProperty("started_at")) { const auto s = asInt(r.body.getProperty("started_at", 0)); if (s > 0 && s < demoStart) demoStart = s; if (!(bool) r.body.getProperty("success", false) && r.body.getProperty("code", {}).toString() == "expired") demoStart = std::min(demoStart, now - (juce::int64) KRICKER_DEMO_DAYS * day - 1); state = (int) computeState(now); save(); }
     }

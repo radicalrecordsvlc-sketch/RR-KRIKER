@@ -30,7 +30,8 @@ public:
  ~Updater() override { if (enabled) { signalThreadShouldExit(); wake.signal(); stopThread(4000); } }
  bool isEnabled() const { return enabled; }
  void requestCheck() { if (enabled) { checkNow = true; wake.signal(); } }
- void requestInstall() { if (enabled && state.load() == 1) { installNow = true; wake.signal(); } }
+ // Also from "error": a cancelled UAC/password prompt or a failed download can be retried without restarting the DAW.
+ void requestInstall() { if (enabled && (state.load() == 1 || state.load() == 5)) { installNow = true; wake.signal(); } }
  juce::var info() const {
   auto* o = new juce::DynamicObject(); const juce::ScopedLock l(lock);
   static const char* names[] = { "idle", "available", "downloading", "installing", "done", "error" };
@@ -107,10 +108,11 @@ private:
   juce::int64 next = 0; Offer offer;
   while (!threadShouldExit()) {
    const auto now = juce::Time::currentTimeMillis();
-   if (installNow.exchange(false)) { if (state.load() == 1) install(offer); }
-   else if (state.load() <= 1 && (checkNow.exchange(false) || now >= next)) {
+   if (installNow.exchange(false)) { if ((state.load() == 1 || state.load() == 5) && offer.version.isNotEmpty()) install(offer); }
+   else if ((state.load() <= 1 || state.load() == 5) && (checkNow.exchange(false) || now >= next)) {
     next = now + checkEveryMs; Offer o;
     if (fetchOffer(o) && isNewer(o.version, KRICKER_VERSION)) { offer = o; { const juce::ScopedLock l(lock); latest = o.version; } setState(1, {}); }
+    else if (state.load() == 5 && offer.version.isEmpty()) setState(0, {});
    }
    wake.wait(60000);
   }
