@@ -59,23 +59,33 @@ function drawKnob(canvas,n){const c=canvas.ctx||(canvas.ctx=canvas.getContext('2
  c.drawImage(knobBody(),-80,-78);
  c.rotate((-225+n*270)*Math.PI/180);c.strokeStyle='#0a111d';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(17,0);c.lineTo(38,0);c.stroke();c.strokeStyle=accent;c.shadowColor=accent;c.shadowBlur=4;c.lineWidth=2.5;c.beginPath();c.moveTo(18,0);c.lineTo(38,0);c.stroke();c.fillStyle='#f0f3e5';c.shadowBlur=7;c.beginPath();c.arc(45,0,2.2,0,Math.PI*2);c.fill();c.restore()}
 function drawEnv(id,keys){const canvas=$(id),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.lineWidth=1;c.strokeStyle='#ff6b7f14';for(let x=0;x<w;x+=37){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=0;y<h;y+=27){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
- const [a,d,s,r]=keys.map(k=>state[k]),total=Math.sqrt(a)+Math.sqrt(d)+1.2+Math.sqrt(r),sx=(w-32)/total;
+ const [a,d,s,r]=keys.map(k=>sv(k)),total=Math.sqrt(a)+Math.sqrt(d)+1.2+Math.sqrt(r),sx=(w-32)/total;
  const pts=[[12,h-20],[12+Math.sqrt(a)*sx,22],[12+(Math.sqrt(a)+Math.sqrt(d))*sx,22+(h-42)*(1-s)],[12+(Math.sqrt(a)+Math.sqrt(d)+1.2)*sx,22+(h-42)*(1-s)],[w-20,h-20]];
  c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.lineTo(w-20,h-20);c.closePath();const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ff1f3a40');g.addColorStop(1,'#ff1f3a00');c.fillStyle=g;c.fill();
  c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle='#ff4d63';c.shadowColor='#ff1f3a';c.shadowBlur=7;c.lineWidth=3;c.stroke();c.shadowBlur=0;pts.forEach(([x,y])=>{c.fillStyle='#ffffff';c.fillRect(x-3,y-3,6,6)})}
-function drawResponse(){const canvas=$('#response'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.strokeStyle='#ff6b7f18';c.lineWidth=1;for(let x=0;x<w;x+=50){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}const cut=Math.log2(state.cut/20)/Math.log2(1000),mode=state.filter;c.beginPath();for(let x=0;x<w;x++){let f=x/w,v;const t=(f-cut)*14;if(mode===5)v=1/(1+Math.exp(-t));else if(mode===4)v=Math.exp(-t*t*.25);else if(mode===3)v=1-.9*Math.exp(-t*t);else v=1/(1+Math.exp(t*(mode===2?2:1)));v+=state.res*.2*Math.exp(-t*t*2);if(mode===1)v*=1-.8*Math.exp(-t*t*2);const y=h-12-v*(h-25);if(x===0)c.moveTo(x,y);else c.lineTo(x,y)}c.strokeStyle='#ff4d63';c.lineWidth=2;c.stroke()}
+function drawResponse(){const canvas=$('#response'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.strokeStyle='#ff6b7f18';c.lineWidth=1;for(let x=0;x<w;x+=50){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}const cut=Math.log2(sv('cut')/20)/Math.log2(1000),mode=state.filter,res=sv('res');c.beginPath();for(let x=0;x<w;x++){let f=x/w,v;const t=(f-cut)*14;if(mode===5)v=1/(1+Math.exp(-t));else if(mode===4)v=Math.exp(-t*t*.25);else if(mode===3)v=1-.9*Math.exp(-t*t);else v=1/(1+Math.exp(t*(mode===2?2:1)));v+=res*.2*Math.exp(-t*t*2);if(mode===1)v*=1-.8*Math.exp(-t*t*2);const y=h-12-v*(h-25);if(x===0)c.moveTo(x,y);else c.lineTo(x,y)}c.strokeStyle='#ff4d63';c.lineWidth=2;c.stroke()}
 function wave(phase,shape,pw){if(shape===0)return 2*phase-1;if(shape===1)return phase<pw?1:-1;if(shape===2)return Math.sin(phase*Math.PI*2);return Math.sin(phase*131)*Math.cos(phase*371)}
-function drawWave(){const canvas=$('#wave-view'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.strokeStyle='#ff6b7f44';c.lineWidth=1;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.strokeStyle='#ff4d63';c.lineWidth=2;c.beginPath();for(let x=0;x<w;x++){const p=(x/w*2)%1,pw=.5-state.pw*.48,v=wave(p,state.wave1,pw)*(1-state.mix)+wave(p,state.wave2,pw)*state.mix,y=h/2-v*h*.35;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+function drawWave(){const canvas=$('#wave-view'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.strokeStyle='#ff6b7f44';c.lineWidth=1;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.strokeStyle='#ff4d63';c.lineWidth=2;const pwv=sv('pw'),mixv=sv('mix');c.beginPath();for(let x=0;x<w;x++){const p=(x/w*2)%1,pw=.5-pwv*.48,v=wave(p,state.wave1,pw)*(1-mixv)+wave(p,state.wave2,pw)*mixv,y=h/2-v*h*.35;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
 const screens={amp:['#amp-env',['attack','decay','sustain','release']],flt:['#filter-env-canvas',['fAttack','fDecay','fSustain','fRelease']]},screenOf={};
 for(const [name,[,keys]] of Object.entries(screens))for(const k of keys)screenOf[k]=name;for(const k of ['cut','res','filter'])screenOf[k]='resp';for(const k of ['wave1','wave2','mix','pw'])screenOf[k]='wave';
 const drawKnobs=new Set(),drawScreens=new Set(['amp','flt','resp','wave']);let frameQueued=false;
-function drawFrame(){frameQueued=false;for(const id of drawKnobs){const k=knobs.get(id);if(k)drawKnob(k.canvas,norm(id))}drawKnobs.clear();
+// What is drawn glides to the real value (preset changes, automation, wheel, double click) with a ~60 ms exponential
+// ease, timed by the clock, so it looks the same at 60, 120 or 240 Hz. A dragged knob follows the pointer exactly.
+const shown={},moving=new Set(),MOTION=!!window.Motion;let lastGlide=0;
+function shownN(id){return shown[id]===undefined?norm(id):shown[id]}
+function sv(id){const s=specs[id];if(!s||s.choices||!(id in shown))return state[id];const n=shown[id];return id==='cut'?s.min*Math.pow(s.max/s.min,n):s.min+(s.max-s.min)*Math.pow(clamp(n,0,1),1/s.skew)}
+function retarget(id){const target=norm(id);if(!MOTION||Motion.reduced()||editing.has(id)||shown[id]===undefined||document.hidden){shown[id]=target;moving.delete(id);return}
+ if(Math.abs(shown[id]-target)>1e-4){if(!moving.size){lastGlide=performance.now();Motion.add(glide)}moving.add(id)}else shown[id]=target}
+function glide(now){const dt=Math.min(64,Math.max(0,now-lastGlide));lastGlide=now;const a=1-Math.exp(-dt/58);
+ for(const id of moving){const target=norm(id);let n=shown[id]+(target-shown[id])*a;if(Math.abs(target-n)<.0015||editing.has(id))n=target;shown[id]=n;if(n===target)moving.delete(id);if(knobs.has(id))drawKnobs.add(id);if(screenOf[id])drawScreens.add(screenOf[id])}
+ drawFrame();return moving.size>0}
+function drawFrame(){frameQueued=false;for(const id of drawKnobs){const k=knobs.get(id);if(k)drawKnob(k.canvas,shownN(id))}drawKnobs.clear();
  for(const name of drawScreens){if(screens[name])drawEnv(...screens[name]);else if(name==='resp')drawResponse();else drawWave()}drawScreens.clear()}
 function queueFrame(){if(!frameQueued){frameQueued=true;requestAnimationFrame(drawFrame)}}
 function setText(el,t){if(el.textContent!==t)el.textContent=t}
 let els=null;
 function render(){els=els||{choice:all('[data-choice]'),toggle:all('[data-toggle]'),select:all('[data-select]'),range:all('[data-range]'),legato:$('[data-toggle=legato]'),presets:$('#presets')};
- for(const id of dirty){const k=knobs.get(id);if(k){drawKnobs.add(id);setText(k.output,text(id));k.range.value=norm(id);k.range.setAttribute('aria-valuetext',text(id))}if(screenOf[id])drawScreens.add(screenOf[id])}dirty.clear();queueFrame();
+ for(const id of dirty){retarget(id);const k=knobs.get(id);if(k){drawKnobs.add(id);setText(k.output,text(id));k.range.value=norm(id);k.range.setAttribute('aria-valuetext',text(id))}if(screenOf[id])drawScreens.add(screenOf[id])}dirty.clear();queueFrame();
  for(const group of els.choice){for(const b of group.children){const on=+b.dataset.value===Math.round(state[group.dataset.choice]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}}
  for(const b of els.toggle){b.classList.toggle('on',state[b.dataset.toggle]>.5);b.setAttribute('aria-pressed',String(state[b.dataset.toggle]>.5))}
  for(const s of els.select)if(document.activeElement!==s)s.value=Math.round(state[s.dataset.select]);
@@ -85,11 +95,16 @@ function render(){els=els||{choice:all('[data-choice]'),toggle:all('[data-toggle
  for(const n of [1,2]){const active=!!state['l'+n+'Sync'];$('#lfo'+n+' .sync-division').classList.toggle('inactive',!active);$('[data-select=l'+n+'Div]').disabled=!active;knobs.get('l'+n+'Rate').el.style.opacity=active?.4:1}
  setText($('#mix-value'),Math.round((1-state.mix)*100)+' : '+Math.round(state.mix*100));els.presets.selectedIndex=state.patch>=0?state.patch:FACTORY_COUNT;els.presets.style.color=state.patch<0?'#e7b28a':'';
 }
-async function loadPreset(index){if(!Number.isInteger(index)||index<0||index>=FACTORY_COUNT)return;releaseKeys();localUntil.clear();if(hosted){const result=await call('preset',index);if(result)ingest(result)}else{for(const s of schema){state[s.id]=s.def;dirty.add(s.id)}state.patch=index;status('VISTA PREVIA · SIN MOTOR',true);render()}}
+async function loadPreset(index){if(!Number.isInteger(index)||index<0||index>=FACTORY_COUNT)return;sheen();releaseKeys();localUntil.clear();if(hosted){const result=await call('preset',index);if(result)ingest(result)}else{for(const s of schema){state[s.id]=s.def;dirty.add(s.id)}state.patch=index;status('VISTA PREVIA · SIN MOTOR',true);render()}}
 const userPatch=document.createElement('option');userPatch.textContent='USER · MODIFIED';userPatch.disabled=true;$('#presets').append(userPatch);
 $('#presets').addEventListener('change',()=>loadPreset($('#presets').selectedIndex));$('#prev').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+FACTORY_COUNT-1)%FACTORY_COUNT));$('#next').addEventListener('click',()=>loadPreset((Math.max(0,state.patch)+1)%FACTORY_COUNT));$('#init').addEventListener('click',()=>loadPreset(0));
 $('#save').addEventListener('click',()=>{if(hosted)call('file','save');else status('Guardar disponible en el plugin',true)});$('#load').addEventListener('click',()=>{if(hosted)call('file','load');else status('Cargar disponible en el plugin',true)});
 $('#panic').addEventListener('click',()=>{releaseKeys();call('panic')});$('#help').addEventListener('click',()=>$('#help-dialog').showModal());$('#close-help').addEventListener('click',()=>$('#help-dialog').close());
+// preset change: a light sheen sweeps across every panel (one CSS animation, transform only)
+let sheenTimer=0;function sheen(){const root=$('#instrument');if(window.Motion&&Motion.reduced())return;root.classList.remove('kr-sheen');void root.offsetWidth;root.classList.add('kr-sheen');clearTimeout(sheenTimer);sheenTimer=setTimeout(()=>root.classList.remove('kr-sheen'),900)}
+// entrance: header, toolbar, panels and keyboard rise into place one after another (called by the intro)
+window.KRICKER_ENTER=()=>{if(window.Motion&&Motion.reduced())return;const parts=all('#instrument>header,#instrument>.toolbar,.rack>*,#instrument>.performance,#instrument>footer');
+ parts.forEach((el,i)=>{el.style.setProperty('--kr-i',i);el.classList.add('kr-rise')});setTimeout(()=>parts.forEach(el=>{el.classList.remove('kr-rise');el.style.removeProperty('--kr-i')}),1400)};
 const pressed=new Map(),keyElements=new Map();let pointerKey=null;
 function keyNote(note,on){if(on){pressed.set(note,true);keyElements.get(note)?.classList.add('on')}else{pressed.delete(note);keyElements.get(note)?.classList.remove('on')}call('note',note,on)}
 function releaseKeys(){for(const n of [...pressed.keys()])keyNote(n,false);pointerKey=null}
@@ -101,11 +116,19 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#keyboa
 for(const [n,b]of keyElements){b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();keyNote(n,true)}});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();keyNote(n,false)}});b.addEventListener('blur',()=>{if(pressed.has(n))keyNote(n,false)})}
 window.addEventListener('blur',releaseKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseKeys()});
 const ui={meter:$('#meter'),fillL:$('#meter-fill'),fillR:$('#meter-fill-r'),midi:$('#midi-led'),audio:$('#audio-led'),stereo:$('.stereo-meter'),osc1:$('#osc1'),osc2:$('#osc2'),osc3:$('#osc3'),amp:$('#amp'),fenv:$('#filter-env'),dist:$('.distortion'),scope:$('#scope').getContext('2d')};
+const meterLevel=[0,0],meterGoal=[0,0];let meterLast=0,meterRunning=false;
+function meterPaint(i,v){const el=i?ui.fillR:ui.fillL,t='scaleX('+v.toFixed(3)+')';if(el.meterT!==t){el.meterT=t;el.style.transform=t}}
+function meterTarget(i,peak){meterGoal[i]=clamp((20*Math.log10(Math.max(peak,1e-8))+60)/60,0,1);
+ if(!MOTION||Motion.reduced()){meterLevel[i]=meterGoal[i];meterPaint(i,meterGoal[i]);return}
+ if(!meterRunning&&meterGoal[i]!==meterLevel[i]){meterRunning=true;meterLast=performance.now();Motion.add(meterTick)}}
+function meterTick(now){const dt=Math.min(64,Math.max(0,now-meterLast));meterLast=now;let busy=false;
+ for(const i of [0,1]){const g=meterGoal[i],l=meterLevel[i],a=1-Math.exp(-dt/(g>l?10:150));let v=l+(g-l)*a;if(Math.abs(g-v)<.002)v=g;else busy=true;meterLevel[i]=v;meterPaint(i,v)}
+ if(!busy||!uiVisible||document.hidden){meterRunning=false;return false}return true}
 function ingest(result){const previousPatch=state.patch;let changed=false;for(const s of schema){if(editing.has(s.id)||(localUntil.get(s.id)||0)>performance.now())continue;const v=result[s.id];if(Number.isFinite(v)&&v!==state[s.id]){state[s.id]=v;dirty.add(s.id);changed=true}}
  for(const key of ['peak','peakL','peakR','midiActivity','tempo','voices','patch','scope'])if(result[key]!==undefined)state[key]=result[key];if(changed||state.patch!==previousPatch)render();
  if(result.editorSizing){maximumScale=result.editorSizing.maximum;const scale=result.editorSizing.scale;for(const o of $('#ui-size').options)o.disabled=+o.value>maximumScale+.002;if(document.activeElement!==$('#ui-size')){const nearest=[...$('#ui-size').options].find(o=>Math.abs(+o.value-scale)<.005);$('#ui-size').value=nearest?nearest.value:'0';}}
  status('ENGINE ONLINE · '+state.voices+'/16 · '+state.tempo.toFixed(1)+' BPM');const db=20*Math.log10(Math.max(state.peak,1e-8));setText(ui.meter,db<-70?'−∞ dB':db.toFixed(1)+' dB');
- for(const [el,v] of [[ui.fillL,state.peakL],[ui.fillR,state.peakR]]){const t='scaleX('+(clamp((20*Math.log10(Math.max(v,1e-8))+60)/60,0,1)).toFixed(3)+')';if(el.meterT!==t){el.meterT=t;el.style.transform=t}}
+ meterTarget(0,state.peakL);meterTarget(1,state.peakR);
  if(state.midiActivity!==lastMidi){lastMidi=state.midiActivity;midiUntil=performance.now()+200}ui.midi.classList.toggle('lit',performance.now()<midiUntil);ui.audio.classList.toggle('lit',state.peak>.0001);ui.stereo.classList.toggle('clipping',state.peak>=.99);
  ui.osc1.classList.toggle('signal-active',state.mix<.999||state.fm>.001||state.ring>.5);ui.osc2.classList.toggle('signal-active',state.mix>.001||state.ring>.5);ui.osc3.classList.toggle('signal-active',state.sub>.001);
  ui.amp.classList.toggle('signal-active',state.voices>0);ui.fenv.classList.toggle('signal-active',state.voices>0);ui.dist.classList.toggle('signal-active',state.dist>.5);
