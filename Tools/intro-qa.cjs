@@ -52,5 +52,30 @@ const server=http.createServer((req,res)=>{const file=path.resolve(web,'.'+((req
   const knob=page.locator('[data-knob=cut] input.knob-input'),b=await knob.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2+60,{steps:6});await page.mouse.up();
   await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>Motion.running()),false);assert.deepEqual(errors,[]);await ctx.close()});
 
+ // the plugin answers introOnce=true only the first time per DAW run; a reopened window (new page) gets false
+ await test('In the plugin the intro plays on the first window only, a reopened window shows the panel at once',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1180,height:820}}),errors=[];
+  await ctx.addInitScript(()=>{window.KRICKER_INTRO_MODE='force';const cb=new Map();window.__JUCE__={backend:{addEventListener:(id,fn)=>cb.set(id,fn),emitEvent:(id,p)=>{if(id!=='__juce__invoke')return;
+   let result=true;if(p.name==='introOnce'){result=!localStorage.getItem('played');localStorage.setItem('played','1')}else if(p.name==='snapshot')result=null;
+   setTimeout(()=>cb.get('__juce__complete')?.({promiseId:p.resultId,result}),2)}}}});
+  const first=await ctx.newPage();first.on('pageerror',e=>errors.push(e.message));await first.goto('http://127.0.0.1:9881/');
+  await wait(first,()=>KRICKER_INTRO.state()==='playing');await wait(first,()=>KRICKER_INTRO.state()==='done');await first.close();
+  const again=await ctx.newPage();again.on('pageerror',e=>errors.push(e.message));await again.goto('http://127.0.0.1:9881/');
+  await wait(again,()=>KRICKER_INTRO.state()==='done',1000);assert.equal(await again.locator('#kr-intro').count(),0);
+  assert.equal(await again.evaluate(()=>getComputedStyle(document.getElementById('instrument')).opacity),'1');assert.deepEqual(errors,[]);await ctx.close()});
+
+ await test('Corner grip resizes the plugin window: scale from the drag, clamped, one request in flight',async()=>{
+  const ctx=await browser.newContext({viewport:{width:944,height:656}}),errors=[];
+  await ctx.addInitScript(()=>{window.KRICKER_INTRO_MODE='off';window.__sizes=[];let inflight=0;window.__maxInflight=0;const cb=new Map();window.__JUCE__={backend:{addEventListener:(id,fn)=>cb.set(id,fn),emitEvent:(id,p)=>{if(id!=='__juce__invoke')return;
+   let result=true,delay=2;if(p.name==='resize'){__sizes.push(p.params[0]);inflight++;__maxInflight=Math.max(__maxInflight,inflight);delay=30;result={scale:p.params[0],maximum:1.5}}else if(p.name==='snapshot')result=null;
+   setTimeout(()=>{if(p.name==='resize')inflight--;cb.get('__juce__complete')?.({promiseId:p.resultId,result})},delay)}}}});
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:9881/');
+  const g=await page.locator('#kr-grip').boundingBox();assert.ok(g&&g.x+g.width>=943&&g.y+g.height>=655,'grip not in the corner');
+  await page.mouse.move(g.x+9,g.y+9);await page.mouse.down();await page.mouse.move(g.x+9+236,g.y+9+30,{steps:12});await page.waitForTimeout(120);await page.mouse.up();await page.waitForTimeout(80);
+  const r=await page.evaluate(()=>({sizes:__sizes,max:__maxInflight}));assert.ok(r.sizes.length>=2,'no live resize');assert.equal(r.max,1,'more than one request in flight');
+  assert.ok(Math.abs(r.sizes[r.sizes.length-1]-1)<.01,'final scale '+r.sizes[r.sizes.length-1]);
+  await page.mouse.move(g.x+9,g.y+9);await page.mouse.down();await page.mouse.move(g.x+900,g.y+900,{steps:4});await page.waitForTimeout(100);await page.mouse.up();await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(()=>__sizes[__sizes.length-1]),1.5,'not clamped to the maximum');assert.deepEqual(errors,[]);await ctx.close()});
+
  await browser.close();await new Promise(r=>server.close(r));console.log(failures+' intro failures');process.exitCode=failures?1:0;
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

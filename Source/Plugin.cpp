@@ -80,6 +80,8 @@ bool hasWebViewRuntime(const juce::File& loader){
  #endif
 }
 }
+// The opening animation plays once per process (DAW or standalone run), not on every editor window.
+static std::atomic<bool> introPlayed{false};
 class StingBrowser final:public juce::WebBrowserComponent {
 public:explicit StingBrowser(const Options& o):WebBrowserComponent(o){}
  std::function<void(const juce::String&)> loaded,failed;
@@ -139,7 +141,7 @@ public:
    .withNativeFunction("uiFrame",[this](const auto& a,auto done){++frames;if(a.size())frameCut=(float)a[0];done(true);})
    .withNativeFunction("uiReady",[this](const auto& a,auto done){++pageLoads;browserLoaded=true;if(a.size())pageToken=a[0].toString();notifyVisibility();done(true);})
    .withNativeFunction("snapshot",[this](const auto&,auto done){if(!isShowing()){done(juce::var{});return;}++snapshotRequests;auto result=p.snapshot(false);result.getDynamicObject()->setProperty("editorSizing",sizeState());done(result);})
-   .withNativeFunction("resize",[this](const auto& a,auto done){if(a.size()){const double requested=(double)a[0];setScale(requested<=0?std::min(.9,maximumScale()):requested);commitSize();}done(sizeState());})
+   .withNativeFunction("resize",[this](const auto& a,auto done){if(a.size()){const double requested=(double)a[0];setScale(requested<=0?std::min(.9,maximumScale()):requested);startTimer(180);}done(sizeState());})
    .withNativeFunction("parameter",[this](const auto& a,auto done){done(a.size()>=2&&p.parameter(a[0].toString(),a[1]));})
    .withNativeFunction("preset",[this](const auto& a,auto done){p.preset(a.size()?juce::jlimit(0,sting::factoryCount-1,(int)a[0]):0);done(p.snapshot(false));})
    .withNativeFunction("panic",[this](const auto&,auto done){p.keyboard.allNotesOff(0);p.panicRequested=true;done(true);})
@@ -153,6 +155,7 @@ public:
    .withNativeFunction("updateCheck",[this](const auto&,auto done){p.updater.requestCheck();done(p.updater.info());})
    .withNativeFunction("licenseBuy",[](const auto&,auto done){kricker::LicenseManager::openBuyPage();done(true);})
    .withNativeFunction("file",[this](const auto& a,auto done){done(fileAction(a));})
+   .withNativeFunction("introOnce",[](const auto&,auto done){done(!introPlayed.exchange(true));})
    .withResourceProvider([](const juce::String& path)->std::optional<juce::WebBrowserComponent::Resource>{
     const char* data=nullptr;int size=0;juce::String mime;
     if(path=="/"||path=="/index.html"){data=BinaryData::index_html;size=BinaryData::index_htmlSize;mime="text/html";}

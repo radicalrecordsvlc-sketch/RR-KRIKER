@@ -24,5 +24,8 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'Web','.
  await page.setViewportSize({width:944,height:656});await page.screenshot({path:path.join(root,'QA/Interface_COMPACT.png')});
  await page.setViewportSize({width:820,height:570});await page.screenshot({path:path.join(root,'QA/Interface_SMALL.png')});
  await test('Resizable UI fits small window',async()=>{const box=await page.locator('#instrument').boundingBox();assert.ok(box.width<=821&&box.height<=571)});
+ await test('Nothing sticks out of its panel (filter response, ADSR and DIST readouts, LFO sync row)',async()=>{await page.setViewportSize({width:1180,height:820});
+  const out=await page.evaluate(()=>{const res=[];for(const el of document.querySelectorAll('#instrument *')){const r=el.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(el).display==='none')continue;const box=el.parentElement.closest('.panel,.performance,.identity');if(!box)continue;const q=box.getBoundingClientRect();
+   if(Math.max(q.left-r.left,r.right-q.right,q.top-r.top,r.bottom-q.bottom)>1)res.push((el.id||el.className||el.tagName)+' in '+(box.id||box.className))}return res});assert.deepEqual(out,[])});
  await test('No JavaScript errors',async()=>assert.deepEqual(errors,[]));await browser.close();await new Promise(r=>server.close(r));console.log(failures+' UI failures');process.exitCode=failures?1:0;
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

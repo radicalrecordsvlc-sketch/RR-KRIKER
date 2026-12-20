@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.16** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.17** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 
@@ -222,6 +222,7 @@ CMakeLists.txt        build (CMake + Ninja)
 | 0.1.4 | Renombrado a **RADICAL KRICKER** (ejecutable, instalador, interfaz, bundle) |
 | 0.1.5–0.1.6 | Cutoff más inmediato (0,75 ms), motor optimizado, **0 muestras de latencia** (antes 16) |
 | 0.1.7 | Interfaz retenida por instancia para reapertura rápida |
+| 0.1.17 | La apertura animada sale solo al arrancar (una vez por sesión del DAW o del standalone); al cerrar y reabrir la ventana del plugin, o en otra instancia, el panel aparece al momento. Tirador en la esquina inferior derecha para agrandar o achicar la ventana arrastrando (70–150 %, mantiene la proporción; doble clic: 100 %) y el selector SIZE muestra el tamaño libre. Maquetación: la curva del filtro se ve entera, los valores de ADSR y DIST ya no tocan el borde, SYNC DIV respira y PW/FM quedan alineados bajo OSC 3. |
 | 0.1.16 | Movimiento: apertura animada de ~1 s (emblema revelado con pincel, borde de luz, anillos, onda con muelle, KRICKER letra a letra, salida con zoom y fundido) a la frecuencia de la pantalla (120/144/240 Hz), saltable con clic o tecla y desactivada con «reducir movimiento»; potenciómetros y pantallas se deslizan al nuevo valor al cambiar preset o automatización; medidores con balística (ataque rápido, caída suave); paneles que entran escalonados; destello al cambiar preset; microanimaciones en botones, teclas, LEDs, diálogos y licencia. Un solo reloj que se para en reposo. |
 | 0.1.15 | Revisión para producción: los presets NEWSTYLE 4–6 vuelven a cargarse desde el selector y las flechas; el medidor R se ve (estaba oculto) y L/R comparten aspecto; interfaz más fluida (refresco a 60 fps, potenciómetros y pantallas redibujados una vez por fotograma, medidores sin recalcular el diseño); la actualización automática se puede reintentar tras cancelar el aviso de administrador; al silenciar por licencia se cortan las voces colgadas |
 | 0.1.14 | Modo Clean: filtro de salida de 8º orden (B7), mucho menos aliasing cerca de Nyquist; notas de release actualizadas |

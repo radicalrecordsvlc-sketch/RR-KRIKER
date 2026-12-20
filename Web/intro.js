@@ -133,7 +133,10 @@
   box.addEventListener('pointerdown',e=>{e.preventDefault();skip(e)});addEventListener('keydown',skip,true)}
  async function play(){if(state!=='idle')return;if(!shouldPlay()){state='done';instrument.style.opacity='';return}state='loading';instrument.style.opacity='0';
   guard=setTimeout(finish,4000);   // whatever happens, the instrument is visible after 4 s
-  try{await prepare();if(state!=='loading')return;mount();state='playing';t0=performance.now();frameAt(0);M.add(loop)}catch(e){finish()}}
+  try{
+   // in the plugin the opening plays once per DAW / standalone run: reopening the window or a second instance shows the panel at once
+   if(typeof hosted!=='undefined'&&hosted&&!(await native('introOnce').catch(()=>false))){finish();return}
+   await prepare();if(state!=='loading')return;mount();state='playing';t0=performance.now();frameAt(0);M.add(loop)}catch(e){finish()}}
  // deterministic frame for tests and the sample video: no clock, the caller sets t
  async function renderAt(t){await prepare();if(state==='idle'||state==='done'){state='render';skipAt=-1}if(!cv)mount();frameAt(t);return cv}
  function stats(){const s=[...cost].sort((a,b)=>a-b),q=p=>s.length?+s[Math.min(s.length-1,Math.floor(s.length*p))].toFixed(2):0;return {frames,p50:q(.5),p95:q(.95),max:s.length?+s[s.length-1].toFixed(2):0}}
