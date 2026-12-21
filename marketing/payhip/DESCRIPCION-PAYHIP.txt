@@ -11,13 +11,15 @@ RADICAL KRICKER es el sintetizador de Radical Records hecho para el sonido newst
 🎚️ 16 voces o mono: modo mono con glide y legato para deslizar notas desde el piano roll.
 💥 Pegada sin latencia: cada nota suena en su muestra exacta. Dos motores de osciladores: Classic Digital (carácter crudo) o Clean 2x (más limpio).
 🖥️ Interfaz rápida y clara: escalable del 70 al 150 % arrastrando la esquina, teclado que se ilumina con las notas que tocas, en español e inglés.
-🔄 Siempre al día: actualizaciones automáticas, firmadas y verificadas.
+🔄 Siempre al día: actualizaciones automáticas, firmadas y verificadas, gratis para siempre.
 
 📦 QUÉ RECIBES
 
 ✅ Instalador para Windows y para macOS (descargan siempre la última versión).
 ✅ Plugin VST3 y versión Standalone.
 ✅ Manual en español e inglés (PDF).
+♾️ Licencia de por vida: pago único, sin suscripciones ni cuotas.
+✅ Todas las actualizaciones futuras incluidas.
 ✅ Clave de licencia para 1 ordenador (puedes desactivarla y pasarla a otro cuando quieras).
 
 🎁 PRUÉBALO ANTES
@@ -31,6 +33,7 @@ KRICKER incluye una demo completa de 7 días. Cuando compras, pegas tu clave en 
 🎧 DAW compatible con VST3 de 64 bits: FL Studio, Ableton Live, Reaper, Cubase, Studio One, Bitwig…
 🌐 Conexión a internet para activar la licencia y recibir actualizaciones.
 ⚠️ No incluye formato AU, así que no funciona en Logic Pro.
+ℹ️ La primera vez, Windows o macOS pueden avisar al abrir el instalador; en el manual tienes cómo continuar en 10 segundos.
 
 📩 Soporte: radicalrecordsvlc@gmail.com
 

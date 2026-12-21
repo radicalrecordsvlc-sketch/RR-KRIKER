@@ -17,13 +17,15 @@ Título del producto: **RADICAL KRICKER · Sintetizador VST3 newstyle**
 - **16 voces o mono.** Modo mono con glide y legato para deslizar notas desde el piano roll.
 - **Pegada sin latencia.** Cada nota suena en su muestra exacta; dos motores de osciladores: Classic Digital (el carácter crudo) o Clean 2x (más limpio).
 - **Interfaz rápida y clara.** Escalable del 70 al 150 % arrastrando la esquina, teclado que se ilumina con las notas que tocas, en español e inglés.
-- **Siempre al día.** Actualizaciones automáticas, firmadas y verificadas.
+- **Siempre al día.** Actualizaciones automáticas, firmadas y verificadas, gratis para siempre.
 
 **Qué recibes**
 
 - Instalador para **Windows** y para **macOS** (descargan siempre la última versión).
 - Plugin **VST3** y versión **Standalone**.
 - Manual en **español** e **inglés** (PDF).
+- **Licencia de por vida:** pago único, sin suscripciones ni cuotas.
+- Todas las actualizaciones futuras incluidas.
 - Clave de licencia para **1 ordenador** (puedes desactivarla y pasarla a otro cuando quieras).
 
 **Pruébalo antes**
@@ -37,6 +39,7 @@ KRICKER incluye una **demo completa de 7 días**. Cuando compras, pegas tu clave
 - DAW compatible con **VST3** de 64 bits: FL Studio, Ableton Live, Reaper, Cubase, Studio One, Bitwig…
 - Conexión a internet para activar la licencia y recibir actualizaciones.
 - No incluye formato AU, así que no funciona en Logic Pro.
+- La primera vez, Windows o macOS pueden avisar al abrir el instalador; el manual explica cómo continuar.
 
 **Soporte:** radicalrecordsvlc@gmail.com
 
@@ -55,13 +58,15 @@ KRICKER incluye una **demo completa de 7 días**. Cuando compras, pegas tu clave
 - **16 voices or mono.** Mono mode with glide and legato to slide notes straight from the piano roll.
 - **Punch with zero latency.** Every note starts on its exact sample; two oscillator engines: Classic Digital (raw character) or Clean 2x (cleaner).
 - **Fast, clear interface.** Scales from 70 to 150 % by dragging the corner, a keyboard that lights up with the notes you play, in English and Spanish.
-- **Always up to date.** Automatic, signed and verified updates.
+- **Always up to date.** Automatic, signed and verified updates, free forever.
 
 **What you get**
 
 - Installer for **Windows** and **macOS** (always downloads the latest version).
 - **VST3** plugin and **Standalone** app.
 - User manual in **English** and **Spanish** (PDF).
+- **Lifetime licence:** one-time payment, no subscription or fees.
+- All future updates included.
 - Licence key for **1 computer** (deactivate it and move it to another one whenever you want).
 
 **Try it first**
@@ -75,5 +80,6 @@ KRICKER includes a **full 7-day demo**. After buying, paste your key into the pl
 - A 64-bit **VST3** host: FL Studio, Ableton Live, Reaper, Cubase, Studio One, Bitwig…
 - Internet connection to activate the licence and receive updates.
 - No AU format, so it does not run in Logic Pro.
+- The first time, Windows or macOS may warn you when opening the installer; the manual explains how to continue.
 
 **Support:** radicalrecordsvlc@gmail.com

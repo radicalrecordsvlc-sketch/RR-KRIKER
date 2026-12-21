@@ -208,7 +208,7 @@ jobs:
 
           ## Descargas
           - **Windows (x64)**: `RADICAL-KRICKER-Setup-windows-x64.exe` (instala el VST3 en `Common Files\VST3` y sustituye la versión anterior). Requiere WebView2 Runtime (viene con Windows 10/11). Cierra el DAW antes de instalar. Alternativa manual: `RADICAL-KRICKER-VST3-windows-x64.zip`.
-          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones). Sin notarizar: la primera vez, clic derecho → Abrir.
+          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones). Sin notarizar: la primera vez, Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente (en macOS 14 o anterior, clic derecho → Abrir).
           - `Kriker (Windows/macOS) - Instalador ultima version`: instaladores pequeños que descargan siempre la última versión.
           - `SHA256SUMS.txt` con las sumas de comprobación.
 
