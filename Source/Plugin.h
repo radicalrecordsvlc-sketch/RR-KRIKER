@@ -48,6 +48,9 @@ public:
  std::atomic<bool> panicRequested{false};
  std::atomic<float> peak{0};std::atomic<int> activeVoices{0};std::atomic<double> tempo{140};
  std::atomic<float> peakL{0},peakR{0};std::atomic<unsigned int> midiActivity{0};
+ // Notes sounding right now from any source (host MIDI, piano roll, controller, on-screen keys): 128 bits the UI lights up.
+ std::array<std::atomic<juce::uint32>,4> midiHeld{};
+ void clearHeld(){for(auto& w:midiHeld)w.store(0,std::memory_order_relaxed);}
  std::atomic<double> editorScale{.8};std::atomic<bool> editorScaleSet{false};
  std::atomic<int> patch{0};
 private:

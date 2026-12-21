@@ -22,18 +22,22 @@ StingProcessor::StingProcessor():AudioProcessor(BusesProperties().withOutput("Ou
  for(size_t i=0;i<sting::Count;++i){const auto& spec=sting::specs[i];raw[i]=state.getRawParameterValue(spec.id);auto* p=new juce::DynamicObject();p->setProperty("id",spec.id);p->setProperty("name",spec.name);p->setProperty("min",spec.min);p->setProperty("max",spec.max);p->setProperty("def",spec.def);p->setProperty("step",spec.step);p->setProperty("skew",spec.skew);p->setProperty("choices",spec.choices);p->setProperty("unit",spec.unit);schema.add(juce::var(p));}schemaForUI=juce::var(schema);
 }
 bool StingProcessor::isBusesLayoutSupported(const BusesLayout& l)const{return l.getMainInputChannelSet().isDisabled()&&(l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo()||l.getMainOutputChannelSet()==juce::AudioChannelSet::mono());}
-void StingProcessor::prepareToPlay(double sr,int){for(size_t i=0;i<sting::Count;++i)engine.values[i]=raw[i]->load();engine.prepare(sr);setLatencySamples(engine.latency());keyboard.reset();peak=0;activeVoices=0;scopeWrite=0;scopeDivider=0;for(auto& x:scope)x=0;}
-void StingProcessor::midi(const juce::MidiMessage& m){if(m.isNoteOn()||m.isController()||m.isPitchWheel())++midiActivity;if(m.isNoteOn())engine.noteOn(m.getChannel(),m.getNoteNumber(),m.getFloatVelocity());
+void StingProcessor::prepareToPlay(double sr,int){for(size_t i=0;i<sting::Count;++i)engine.values[i]=raw[i]->load();engine.prepare(sr);setLatencySamples(engine.latency());keyboard.reset();clearHeld();peak=0;activeVoices=0;scopeWrite=0;scopeDivider=0;for(auto& x:scope)x=0;}
+void StingProcessor::midi(const juce::MidiMessage& m){if(m.isNoteOn()||m.isController()||m.isPitchWheel())++midiActivity;
+ if(m.isNoteOn()){const int n=m.getNoteNumber();midiHeld[(size_t)(n>>5)].fetch_or(1u<<(n&31),std::memory_order_relaxed);}
+ else if(m.isNoteOff()){const int n=m.getNoteNumber();midiHeld[(size_t)(n>>5)].fetch_and(~(1u<<(n&31)),std::memory_order_relaxed);}
+ else if(m.isAllNotesOff()||m.isAllSoundOff())clearHeld();
+if(m.isNoteOn())engine.noteOn(m.getChannel(),m.getNoteNumber(),m.getFloatVelocity());
  else if(m.isNoteOff())engine.noteOff(m.getChannel(),m.getNoteNumber());else if(m.isController())engine.controller(m.getChannel(),m.getControllerNumber(),m.getControllerValue());
  else if(m.isPitchWheel())engine.pitchWheel(m.getChannel(),m.getPitchWheelValue());}
 void StingProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& messages){juce::ScopedNoDenormals noDenormals;buffer.clear();
- if(!license.allowsAudio()){keyboard.drain(messages);messages.clear();if(!audioBlocked){audioBlocked=true;engine.panic();}return;}  // demo over / licence revoked: silence, UI explains why
+ if(!license.allowsAudio()||updater.blocksUse()){keyboard.drain(messages);messages.clear();if(!audioBlocked){audioBlocked=true;engine.panic();clearHeld();}return;}  // demo over / licence revoked / mandatory update pending: silence, UI explains why
  audioBlocked=false;
 
  for(size_t i=0;i<sting::Count;++i)engine.values[i]=raw[i]->load();
  engine.synchronise();
  if(auto* ph=getPlayHead())if(auto pos=ph->getPosition())if(auto bpm=pos->getBpm())if(std::isfinite(*bpm)&&*bpm>0)tempo=*bpm;
- engine.bpm=tempo.load();if(panicRequested.exchange(false))engine.panic();
+ engine.bpm=tempo.load();if(panicRequested.exchange(false)){engine.panic();clearHeld();}
  keyboard.drain(messages);
  auto it=messages.cbegin();const auto end=messages.cend();float p=0,pl=0,pr=0;
  for(int n=0;n<buffer.getNumSamples();++n){while(it!=end&&(*it).samplePosition<=n){midi((*it).getMessage());++it;}
@@ -67,6 +71,7 @@ juce::var StingProcessor::snapshot(bool full)const{auto* obj=new juce::DynamicOb
  for(size_t i=0;i<sting::Count;++i)obj->setProperty(sting::specs[i].id,raw[i]->load());
  if(full){obj->setProperty("schema",schemaForUI);obj->setProperty("license",license.info());}obj->setProperty("peak",peak.load());obj->setProperty("voices",activeVoices.load());obj->setProperty("tempo",tempo.load());obj->setProperty("patch",patch.load());
  obj->setProperty("peakL",peakL.load());obj->setProperty("peakR",peakR.load());obj->setProperty("midiActivity",(int)midiActivity.load());
+ {juce::Array<juce::var> notes;for(int n=0;n<128;++n)if(midiHeld[(size_t)(n>>5)].load(std::memory_order_relaxed)&(1u<<(n&31)))notes.add(n);obj->setProperty("notes",notes);}
  juce::Array<juce::var> samples;const auto head=scopeHead.load(std::memory_order_acquire);for(size_t i=0;i<scope.size();++i)samples.add(scope[(head+i)%scope.size()].load(std::memory_order_relaxed));obj->setProperty("scope",samples);return obj;
 }
 namespace {
@@ -152,6 +157,7 @@ public:
    .withNativeFunction("licenseDeactivate",[this](const auto&,auto done){p.license.requestDeactivate();done(p.license.info());})
    .withNativeFunction("updateInfo",[this](const auto&,auto done){done(p.updater.info());})
    .withNativeFunction("updateInstall",[this](const auto&,auto done){p.updater.requestInstall();done(p.updater.info());})
+   .withNativeFunction("updateSkip",[this](const auto&,auto done){p.updater.skipForSession();done(p.updater.info());})
    .withNativeFunction("updateCheck",[this](const auto&,auto done){p.updater.requestCheck();done(p.updater.info());})
    .withNativeFunction("licenseBuy",[](const auto&,auto done){kricker::LicenseManager::openBuyPage();done(true);})
    .withNativeFunction("file",[this](const auto& a,auto done){done(fileAction(a));})

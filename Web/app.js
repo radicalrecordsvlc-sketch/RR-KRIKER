@@ -124,8 +124,13 @@ function meterTarget(i,peak){meterGoal[i]=clamp((20*Math.log10(Math.max(peak,1e-
 function meterTick(now){const dt=Math.min(64,Math.max(0,now-meterLast));meterLast=now;let busy=false;
  for(const i of [0,1]){const g=meterGoal[i],l=meterLevel[i],a=1-Math.exp(-dt/(g>l?10:150));let v=l+(g-l)*a;if(Math.abs(g-v)<.002)v=g;else busy=true;meterLevel[i]=v;meterPaint(i,v)}
  if(!busy||!uiVisible||document.hidden){meterRunning=false;return false}return true}
+// Keys light up with every note that is sounding (piano roll, MIDI controller, typing keyboard or a click). Notes outside
+// C3-B4 light their key one or more octaves away, dimmer, so a melody stays readable whatever octave it is in.
+let heldKey='';function showHeld(notes){const key=notes.join(',');if(key===heldKey)return;heldKey=key;const exact=new Set(),ghost=new Set();
+ for(const n of notes){if(keyElements.has(n))exact.add(n);else{const f=48+(((n-48)%24)+24)%24;if(keyElements.has(f))ghost.add(f)}}
+ for(const [n,b] of keyElements){b.classList.toggle('midi',exact.has(n));b.classList.toggle('ghost',!exact.has(n)&&ghost.has(n))}}
 function ingest(result){const previousPatch=state.patch;let changed=false;for(const s of schema){if(editing.has(s.id)||(localUntil.get(s.id)||0)>performance.now())continue;const v=result[s.id];if(Number.isFinite(v)&&v!==state[s.id]){state[s.id]=v;dirty.add(s.id);changed=true}}
- for(const key of ['peak','peakL','peakR','midiActivity','tempo','voices','patch','scope'])if(result[key]!==undefined)state[key]=result[key];if(changed||state.patch!==previousPatch)render();
+ for(const key of ['peak','peakL','peakR','midiActivity','tempo','voices','patch','scope'])if(result[key]!==undefined)state[key]=result[key];if(Array.isArray(result.notes))showHeld(result.notes);if(changed||state.patch!==previousPatch)render();
  if(result.editorSizing){maximumScale=result.editorSizing.maximum;const scale=result.editorSizing.scale;for(const o of $('#ui-size').options)o.disabled=+o.value>maximumScale+.002;if(document.activeElement!==$('#ui-size')){const sel=$('#ui-size'),nearest=[...sel.options].find(o=>o.id!=='ui-size-free'&&+o.value>0&&Math.abs(+o.value-scale)<.005);let free=$('#ui-size-free');if(nearest){if(free)free.remove();sel.value=nearest.value}else{if(!free){free=document.createElement('option');free.id='ui-size-free';sel.append(free)}free.value=String(scale);free.textContent=Math.round(scale*100)+'%';sel.value=free.value}}}
  status('ENGINE ONLINE · '+state.voices+'/16 · '+state.tempo.toFixed(1)+' BPM');const db=20*Math.log10(Math.max(state.peak,1e-8));setText(ui.meter,db<-70?'−∞ dB':db.toFixed(1)+' dB');
  meterTarget(0,state.peakL);meterTarget(1,state.peakR);
@@ -146,7 +151,7 @@ if(hosted){const grip=document.createElement('div');grip.id='kr-grip';grip.title
  grip.addEventListener('pointermove',e=>{if(!drag)return;const s=Math.max((drag.w+e.screenX-drag.x)/1180,(drag.h+e.screenY-drag.y)/820);want=Math.round(clamp(s,.7,maximumScale)*1000)/1000;send()});
  const end=()=>{if(!drag)return;drag=null;grip.classList.remove('on')};grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);grip.addEventListener('lostpointercapture',end);
  grip.addEventListener('dblclick',()=>{want=1;send()})}
-window.STING_VISIBILITY=visible=>{uiVisible=visible;if(visible)awaitingFrame=true;if(pollTimer){clearInterval(pollTimer);pollTimer=null}if(!visible){releaseKeys();for(const finish of suspendGestures)finish();editing.clear();localUntil.clear();pollingToken=null;for(const [id,task] of pending){clearTimeout(task.timer);pending.delete(id);task.resolve(null)}return}if(hosted){poll();pollTimer=setInterval(poll,16)}};
+window.STING_VISIBILITY=visible=>{uiVisible=visible;if(visible)awaitingFrame=true;if(pollTimer){clearInterval(pollTimer);pollTimer=null}if(!visible){releaseKeys();showHeld([]);for(const finish of suspendGestures)finish();editing.clear();localUntil.clear();pollingToken=null;for(const [id,task] of pending){clearTimeout(task.timer);pending.delete(id);task.resolve(null)}return}if(hosted){poll();pollTimer=setInterval(poll,16)}};
 document.addEventListener('visibilitychange',()=>window.STING_VISIBILITY(!document.hidden));
 window.addEventListener('resize',resize);resize();render();if(hosted){window.STING_VISIBILITY(!document.hidden);call('uiReady',Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}else status('VISTA PREVIA · SIN MOTOR',true);
 window.STING_TEST={state,schema,loadPreset,discrete,render,native,hosted};

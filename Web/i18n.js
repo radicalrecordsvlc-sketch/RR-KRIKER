@@ -34,11 +34,11 @@
  'El servicio de licencias no responde. Inténtalo más tarde.':'The licence service is not responding. Try again later.','No se pudo completar la operación.':'The operation could not be completed.',
  'No se pudo desactivar. Comprueba la conexión.':'Could not deactivate. Check your connection.',
  // updater
- 'DESCARGANDO…':'DOWNLOADING…','INSTALANDO…':'INSTALLING…','ACTUALIZADO · REINICIA EL DAW':'UPDATED · RESTART THE DAW','ERROR DE ACTUALIZACIÓN':'UPDATE ERROR','REINTENTAR ACTUALIZACIÓN':'RETRY UPDATE',
+ 'DESCARGANDO…':'DOWNLOADING…','INSTALANDO…':'INSTALLING…','ACTUALIZADO · REINICIA EL DAW':'UPDATED · RESTART THE DAW','ERROR DE ACTUALIZACIÓN':'UPDATE ERROR','REINTENTAR ACTUALIZACIÓN':'RETRY UPDATE','Actualización obligatoria':'Update required','ACTUALIZAR AHORA':'UPDATE NOW','Seguir sin actualizar (solo esta sesión)':'Continue without updating (this session only)',
  'La descarga no es válida. Se reintentará más tarde.':'The download is not valid. It will be retried later.',
  'No se pudo instalar la actualización (¿has cancelado la contraseña?).':'The update could not be installed (did you cancel the password prompt?).',
  'No se pudo iniciar el instalador (¿has cancelado el aviso de administrador?).':'The installer could not start (did you cancel the administrator prompt?).'};
- const RX=[[/^ACTUALIZAR A (.+)$/,'UPDATE TO $1'],[/^Descargando (.+)…$/,'Downloading $1…'],[/^Instalando (.+)…$/,'Installing $1…'],
+ const RX=[[/^ACTUALIZAR A (.+)$/,'UPDATE TO $1'],[/^Hay una versión nueva \((.*)\)\. Para seguir usando el plugin hay que instalarla: tarda un minuto y después reinicias el DAW\.$/,'A new version ($1) is out. To keep using the plugin, install it: it takes a minute, then restart the DAW.'],[/^Descargando (.+)…$/,'Downloading $1…'],[/^Instalando (.+)…$/,'Installing $1…'],
   [/^Actualización (.+) lista: se aplicará al cerrar el DAW\.$/,'Update $1 ready: it will apply when you close the DAW.'],
   [/^(.*) · quedan (?:(\d+) días? y )?(\d+) h$/,(m,a,d,h)=>a.replace(/^Modo demo$/,'Demo mode')+' · '+(d?d+(d==1?' day':' days')+' ':'')+h+' h left'],
   [/^(.*) · quedan (\d+) días?$/,(m,a,n)=>a.replace(/^Modo demo$/,'Demo mode')+' · '+n+(n==1?' day':' days')+' left'],

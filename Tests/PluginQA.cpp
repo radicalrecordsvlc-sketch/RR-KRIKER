@@ -27,7 +27,11 @@ int failed=0;auto check=[&](bool ok,const char* s){std::cout<<(ok?"PASS ":"FAIL 
  p.init();check(p.state.getRawParameterValue("sub")->load()==0&&p.state.getRawParameterValue("dist")->load()==0&&p.state.getRawParameterValue("mix")->load()==0,"INIT resets optional sources and effects");
  // Snapshot is also the native WebView bridge contract.
  auto snap=p.snapshot();check(snap.getProperty("schema",juce::var{}).size()==sting::Count&&snap.getProperty("scope",juce::var{}).size()==256,"UI snapshot schema and scope valid");
- {auto light=p.snapshot(false);check(!light.hasProperty("schema")&&!light.hasProperty("license")&&light.getProperty("scope",juce::var{}).size()==256&&light.hasProperty("cut"),"UI poll snapshot is light (no schema or licence) and keeps values and scope");}
+ {StingProcessor h;h.prepareToPlay(48000,256);juce::AudioBuffer<float> hb(2,256);juce::MidiBuffer hm;hm.addEvent(juce::MidiMessage::noteOn(1,60,(juce::uint8)100),3);hm.addEvent(juce::MidiMessage::noteOn(2,96,(juce::uint8)90),9);h.processBlock(hb,hm);
+ auto on=h.snapshot(false).getProperty("notes",juce::var{});const bool lit=on.size()==2&&(int)on[0]==60&&(int)on[1]==96;hm.clear();hm.addEvent(juce::MidiMessage::noteOff(1,60),0);h.processBlock(hb,hm);auto one=h.snapshot(false).getProperty("notes",juce::var{});
+ hm.clear();hm.addEvent(juce::MidiMessage::allNotesOff(2),0);h.processBlock(hb,hm);auto none=h.snapshot(false).getProperty("notes",juce::var{});
+ check(lit&&one.size()==1&&(int)one[0]==96&&none.size()==0,"Snapshot reports the notes sounding from host MIDI (keys light up) and clears them on note off / all notes off");}
+{auto light=p.snapshot(false);check(!light.hasProperty("schema")&&!light.hasProperty("license")&&light.getProperty("scope",juce::var{}).size()==256&&light.hasProperty("cut"),"UI poll snapshot is light (no schema or licence) and keeps values and scope");}
  {bool inRange=true,applied=true;for(int i=8;i<sting::factoryCount;++i){const auto& v=sting::newstylePresets[(size_t)(i-8)];p.preset(i);
    for(size_t k=0;k<sting::Count;++k){const auto& s=sting::specs[k];if(!std::isfinite(v[k])||v[k]<s.min||v[k]>s.max){inRange=false;std::cout<<"  preset "<<i<<" "<<s.id<<"="<<v[k]<<" outside range\n";}
     const float got=p.state.getRawParameterValue(s.id)->load();if(std::abs(got-v[k])>std::max(s.step,(s.max-s.min)*1e-4f)){applied=false;std::cout<<"  preset "<<i<<" "<<s.id<<" "<<got<<" != "<<v[k]<<"\n";}}

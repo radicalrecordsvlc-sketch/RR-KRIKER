@@ -204,3 +204,8 @@ button:not(.key):active:not(:disabled),[data-toggle]:active{transform:translateY
 #kr-grip{position:fixed;right:0;bottom:0;width:18px;height:18px;z-index:60;cursor:nwse-resize;touch-action:none;opacity:.55;transition:opacity .15s ease;
  background:linear-gradient(135deg,transparent 52%,#ff1f3a 52%,#ff1f3a 58%,transparent 58%,transparent 68%,#ff1f3a 68%,#ff1f3a 74%,transparent 74%,transparent 84%,#ff1f3a 84%,#ff1f3a 90%,transparent 90%)}
 #kr-grip:hover,#kr-grip.on{opacity:1}
+/* keys lit by the notes that are sounding (host MIDI, controller, typing keyboard) */
+.key.midi{background:linear-gradient(#ff8a99,#ff4a5e)!important;transform:translateY(1.5px);box-shadow:inset 0 -3px 6px #b1001a88,0 0 10px #ff1f3a55!important}
+.key.black.midi{background:linear-gradient(#ff2d48,#b1001a)!important}
+.key.ghost{background:linear-gradient(#f3d4d9,#ffb3bd)!important}
+.key.black.ghost{background:linear-gradient(#6a1824,#4a0f19)!important}

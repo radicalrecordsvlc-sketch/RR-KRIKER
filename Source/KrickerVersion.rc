@@ -1,8 +1,8 @@
 #pragma code_page(65001)
 #include <windows.h>
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 0,1,17,0
-PRODUCTVERSION 0,1,17,0
+FILEVERSION 0,1,18,0
+PRODUCTVERSION 0,1,18,0
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
@@ -10,9 +10,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Radical Records\0"
    VALUE "FileDescription", "RADICAL KRICKER\0"
-   VALUE "FileVersion", "0.1.17\0"
+   VALUE "FileVersion", "0.1.18\0"
    VALUE "ProductName", "RADICAL KRICKER\0"
-   VALUE "ProductVersion", "0.1.17\0"
+   VALUE "ProductVersion", "0.1.18\0"
   END
  END
  BLOCK "VarFileInfo"

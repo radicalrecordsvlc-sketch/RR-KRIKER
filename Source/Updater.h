@@ -32,11 +32,16 @@ public:
  void requestCheck() { if (enabled) { checkNow = true; wake.signal(); } }
  // Also from "error": a cancelled UAC/password prompt or a failed download can be retried without restarting the DAW.
  void requestInstall() { if (enabled && (state.load() == 1 || state.load() == 5)) { installNow = true; wake.signal(); } }
+ // Updates are mandatory: while a newer signed version is on offer (and until it is installed) the plugin is not usable.
+ // Only after a failed download/install can the user carry on for this session, so a broken network never locks them out.
+ bool blocksUse() const { if (!enabled || skipped.load()) return false; const int s = state.load(); return s == 1 || s == 2 || s == 3 || (s == 5 && hasOffer.load()); }
+ void skipForSession() { if (state.load() == 5) skipped = true; }
  juce::var info() const {
   auto* o = new juce::DynamicObject(); const juce::ScopedLock l(lock);
   static const char* names[] = { "idle", "available", "downloading", "installing", "done", "error" };
   o->setProperty("enabled", enabled); o->setProperty("state", names[state.load()]); o->setProperty("current", KRICKER_VERSION);
   o->setProperty("latest", latest); o->setProperty("message", message);
+  o->setProperty("mandatory", blocksUse()); o->setProperty("canSkip", state.load() == 5 && hasOffer.load() && !skipped.load());
   return juce::var(o);
  }
  // "0.1.10" > "0.1.9": numeric, component by component.
@@ -111,13 +116,13 @@ private:
    if (installNow.exchange(false)) { if ((state.load() == 1 || state.load() == 5) && offer.version.isNotEmpty()) install(offer); }
    else if ((state.load() <= 1 || state.load() == 5) && (checkNow.exchange(false) || now >= next)) {
     next = now + checkEveryMs; Offer o;
-    if (fetchOffer(o) && isNewer(o.version, KRICKER_VERSION)) { offer = o; { const juce::ScopedLock l(lock); latest = o.version; } setState(1, {}); }
+    if (fetchOffer(o) && isNewer(o.version, KRICKER_VERSION)) { offer = o; hasOffer = true; { const juce::ScopedLock l(lock); latest = o.version; } setState(1, {}); }
     else if (state.load() == 5 && offer.version.isEmpty()) setState(0, {});
    }
    wake.wait(60000);
   }
  }
- bool enabled = false; std::atomic<int> state{0}; std::atomic<bool> checkNow{false}, installNow{false};
+ bool enabled = false; std::atomic<int> state{0}; std::atomic<bool> checkNow{false}, installNow{false}, hasOffer{false}, skipped{false};
  juce::WaitableEvent wake; mutable juce::CriticalSection lock; juce::String latest, message;
 };
 }
