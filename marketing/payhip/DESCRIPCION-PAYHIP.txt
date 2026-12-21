@@ -1,0 +1,37 @@
+🔥 RADICAL KRICKER · Sintetizador VST3 newstyle
+
+RADICAL KRICKER es el sintetizador de Radical Records hecho para el sonido newstyle: stabs que cortan, hoovers, bajos con pegada, leads de pulso y timbres metálicos con FM y ring mod. Lo abres, eliges un preset NEWSTYLE y ya suena a pista. 🎹
+
+⚡ POR QUÉ KRICKER
+
+🎛️ Sonido newstyle de fábrica: 14 presets, 6 de ellos NEWSTYLE, listos para usar o para empezar tu propio sonido.
+🌊 Dos osciladores + sub: sierra, pulso, seno y ruido, con FM, ring mod, ancho de pulso y Dual Voice para abrir el estéreo.
+🔊 Filtro con carácter: seis modos (LP, LP+Notch, LP Fat, Double Notch, BP y HP) con su propia envolvente y seguimiento de teclado.
+🌀 Movimiento: dos LFO sincronizables al tempo del DAW (con puntillo y tresillo), dos envolventes ADSR y distorsión con drive y tono.
+🎚️ 16 voces o mono: modo mono con glide y legato para deslizar notas desde el piano roll.
+💥 Pegada sin latencia: cada nota suena en su muestra exacta. Dos motores de osciladores: Classic Digital (carácter crudo) o Clean 2x (más limpio).
+🖥️ Interfaz rápida y clara: escalable del 70 al 150 % arrastrando la esquina, teclado que se ilumina con las notas que tocas, en español e inglés.
+🔄 Siempre al día: actualizaciones automáticas, firmadas y verificadas.
+
+📦 QUÉ RECIBES
+
+✅ Instalador para Windows y para macOS (descargan siempre la última versión).
+✅ Plugin VST3 y versión Standalone.
+✅ Manual en español e inglés (PDF).
+✅ Clave de licencia para 1 ordenador (puedes desactivarla y pasarla a otro cuando quieras).
+
+🎁 PRUÉBALO ANTES
+
+KRICKER incluye una demo completa de 7 días. Cuando compras, pegas tu clave en el botón LICENCIA del plugin y listo. 🔑
+
+💻 REQUISITOS
+
+🪟 Windows 10 u 11 de 64 bits (con Microsoft Edge WebView2, incluido en Windows 11).
+🍎 macOS 11 o posterior, Apple Silicon o Intel.
+🎧 DAW compatible con VST3 de 64 bits: FL Studio, Ableton Live, Reaper, Cubase, Studio One, Bitwig…
+🌐 Conexión a internet para activar la licencia y recibir actualizaciones.
+⚠️ No incluye formato AU, así que no funciona en Logic Pro.
+
+📩 Soporte: radicalrecordsvlc@gmail.com
+
+Radical Records · The sound continues 🖤❤️
