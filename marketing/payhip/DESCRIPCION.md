@@ -30,7 +30,7 @@ Título del producto: **RADICAL KRICKER · Sintetizador VST3 newstyle**
 
 **Pruébalo antes**
 
-KRICKER incluye una **demo completa de 7 días**. Cuando compras, pegas tu clave en el botón **LICENCIA** del plugin y listo.
+KRICKER incluye una **demo completa de 7 días**: https://payhip.com/b/EY0J6 . Cuando compras, pegas tu clave en el botón **LICENCIA** del plugin y listo.
 
 **Requisitos**
 
@@ -71,7 +71,7 @@ KRICKER incluye una **demo completa de 7 días**. Cuando compras, pegas tu clave
 
 **Try it first**
 
-KRICKER includes a **full 7-day demo**. After buying, paste your key into the plugin's **LICENCIA** button and you're done.
+KRICKER includes a **full 7-day demo**: https://payhip.com/b/EY0J6 . After buying, paste your key into the plugin's **LICENCIA** button and you're done.
 
 **Requirements**
 
