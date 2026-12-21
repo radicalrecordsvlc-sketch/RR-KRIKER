@@ -128,8 +128,10 @@ const core = {
       if (now > expiresAt) return json({ success: false, code: "expired", error: "La licencia ha caducado", expires_at: expiresAt });
     }
 
-    const staleMs = num(env.STALE_DAYS, 15) * DAY;
-    const stale = !!bound && !mine && now - (bound.last_seen || 0) > staleMs;
+    // A bound key never moves by itself: another computer gets in_use until the owner deactivates it
+    // or support runs "reset". STALE_DAYS > 0 (opt-in) releases a computer unseen for that many days.
+    const staleDays = num(env.STALE_DAYS, 0);
+    const stale = staleDays > 0 && !!bound && !mine && now - (bound.last_seen || 0) > staleDays * DAY;
     if (!bound || mine || stale) {
       // KV free tier allows 1000 writes/day: only write when binding changes or every 12 h.
       if (!bound || !mine || now - (bound.last_seen || 0) > 12 * 3600000)

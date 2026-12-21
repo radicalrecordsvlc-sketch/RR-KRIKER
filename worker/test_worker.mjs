@@ -52,8 +52,15 @@ test("deactivate frees the key for another machine", async () => {
   assert.equal((await act(env, { action: "deactivate" })).success, true);
   assert.equal((await act(env, { device_id: DEV_B })).success, true);
 });
-test("machine unseen for more than 15 days is released", async () => {
+test("a bound key is never released by itself, even after a year unseen", async () => {
   const env = env0(); await act(env);
+  const k = [...env.LICENSES.m.keys()].find(x => x.startsWith("lic:"));
+  const rec = JSON.parse(env.LICENSES.m.get(k)); rec.last_seen = Date.now() - 365 * DAY; env.LICENSES.m.set(k, JSON.stringify(rec));
+  assert.equal((await act(env, { device_id: DEV_B })).code, "in_use");
+  assert.equal((await act(env)).success, true); // the owner still works
+});
+test("STALE_DAYS (opt-in) releases a machine unseen for longer", async () => {
+  const env = { ...env0(), STALE_DAYS: "15" }; await act(env);
   const k = [...env.LICENSES.m.keys()].find(x => x.startsWith("lic:"));
   const rec = JSON.parse(env.LICENSES.m.get(k)); rec.last_seen = Date.now() - 16 * DAY; env.LICENSES.m.set(k, JSON.stringify(rec));
   assert.equal((await act(env, { device_id: DEV_B })).success, true);

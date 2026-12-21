@@ -48,7 +48,7 @@ Respuesta: `{ "success": true, "edition", "expires_at" }` o `{ "success": false,
 | `DAYS` | Text | Duración en días de los productos de `PAYHIP_SECRET` (0 o ausente = permanente) |
 | `LEGACY_BEFORE` | Text | Fecha ISO: las compras anteriores son permanentes |
 | `OWN_KEYS` | Secret | `CLAVE:kricker,OTRA:kricker` — claves propias permanentes (regalos, creador) |
-| `STALE_DAYS` | Text | Días sin verse tras los que se libera un equipo (por defecto 15) |
+| `STALE_DAYS` | Text | Opcional. Días sin verse tras los que se libera un equipo. Sin definir o 0: nunca se libera solo |
 | `DEMO_DAYS` | Text | Días de demo (por defecto 7; debe coincidir con `KRICKER_DEMO_DAYS` del plugin) |
 
 Tras cambiar secretos o variables, vuelve a hacer deploy.
@@ -79,7 +79,7 @@ WORKER_URL=… LICENSE_KEY=… ADMIN_TOKEN=… bash worker/smoke_test.sh   # pru
 
 ## Soporte
 
-- **«Se me rompió el ordenador»**: `curl -s -X POST <URL> -H "Content-Type: application/json" -H "Authorization: Bearer $ADMIN_TOKEN" -d '{"action":"reset","license_key":"<CLAVE>"}'`. Si no, la clave se libera sola a los 15 días sin verse.
+- **«Se me rompió el ordenador»**: `curl -s -X POST <URL> -H "Content-Type: application/json" -H "Authorization: Bearer $ADMIN_TOKEN" -d '{"action":"reset","license_key":"<CLAVE>"}'`. La clave nunca se libera sola.
 - **Reembolso**: en Payhip la clave pasa a `enabled:false`; en la siguiente verificación el plugin lo registra y el efecto se aplica al reiniciar el plugin.
 
 ## Límites conocidos
