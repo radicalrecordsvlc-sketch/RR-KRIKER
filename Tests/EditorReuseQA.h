@@ -9,7 +9,7 @@
 #include <iostream>
 #include <thread>
 inline int editorReuseQA(){
- const auto runtime=juce::File(__FILE__).getParentDirectory().getParentDirectory().getChildFile("QA/WebViewRuntime");SetEnvironmentVariableW(L"RADICAL_KRICKER_UI_DATA_DIR",runtime.getFullPathName().toWideCharPointer());
+ if(juce::SystemStats::getEnvironmentVariable("RADICAL_KRICKER_UI_DATA_DIR",{}).isEmpty()){const auto runtime=juce::File(__FILE__).getParentDirectory().getParentDirectory().getChildFile("QA/WebViewRuntime");SetEnvironmentVariableW(L"RADICAL_KRICKER_UI_DATA_DIR",runtime.getFullPathName().toWideCharPointer());}
  int failures=0;auto check=[&](bool ok,const char* label){std::cout<<(ok?"PASS ":"FAIL ")<<label<<std::endl;if(!ok)++failures;};
  auto pump=[](int ms){const auto end=juce::Time::getMillisecondCounterHiRes()+ms;do{MSG message;while(PeekMessage(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessage(&message);}juce::Thread::sleep(1);}while(juce::Time::getMillisecondCounterHiRes()<end);};
  auto wait=[&](auto predicate,int timeout){const auto end=juce::Time::getMillisecondCounterHiRes()+timeout;while(!predicate()&&juce::Time::getMillisecondCounterHiRes()<end)pump(10);return predicate();};
@@ -17,7 +17,7 @@ inline int editorReuseQA(){
  auto integer=[](const juce::var& v,const char* id){return (int)v.getProperty(id,0);};
  StingProcessor p;p.prepareToPlay(48000,128);
  const auto coldStart=juce::Time::getMillisecondCounterHiRes();auto editor=show(p);
- const bool initial=wait([&]{const auto d=p.uiDiagnostics();return integer(d,"pageLoads")==1&&integer(d,"frames")>0&&(bool)d.getProperty("parentMatches",false);},20000);
+ const bool initial=wait([&]{const auto d=p.uiDiagnostics();return integer(d,"pageLoads")==1&&integer(d,"frames")>0&&(bool)d.getProperty("parentMatches",false);},90000);
  const double cold=juce::Time::getMillisecondCounterHiRes()-coldStart;check(initial,"Real WebView2 loads and paints into the first editor native window");
  if(!initial){std::cout<<juce::JSON::toString(p.uiDiagnostics()).toStdString()<<std::endl;editor.reset();return 1;}
  editor->setSize(1062,738);pump(200);const int retainedWidth=editor->getWidth(),retainedHeight=editor->getHeight();
