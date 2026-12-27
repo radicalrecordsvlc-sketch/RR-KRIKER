@@ -5,8 +5,10 @@ on:
 concurrency:
   group: lab
   cancel-in-progress: true
+env:
+  BIN_RUN: ''   # id of an earlier run whose binaries are reused; empty builds them
 jobs:
-  lab:
+  build:
     strategy:
       fail-fast: false
       matrix:
@@ -18,33 +20,57 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        if: env.BIN_RUN == ''
         with:
           fetch-depth: 0
-      - if: matrix.variant == 'before'
-        run: git checkout a0586827cb4ed04aa7c9cb6febd61a7374f4280e -- Source ThirdParty
+      - if: env.BIN_RUN == '' && matrix.variant == 'before'
+        run: git checkout a058682 -- Source ThirdParty
       - uses: ilammy/msvc-dev-cmd@v1
+        if: env.BIN_RUN == ''
         with:
           arch: x64
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --target StingPluginQA StingWindowQA --parallel
-      - name: Measure
+      - if: env.BIN_RUN == ''
         run: |
-          $env:RADICAL_KRICKER_UI_DATA_DIR = Join-Path $env:RUNNER_TEMP 'ui'
-          Get-ChildItem -Recurse build -Filter *.exe | Where-Object Name -like 'Sting*QA.exe' | ForEach-Object FullName
-          function Run($name, $arguments) {
-            $exe = (Get-ChildItem -Recurse build -Filter *.exe | Where-Object Name -eq $name | Select-Object -First 1).FullName
-            "==== $name $arguments"
-            $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-            if (-not $p.WaitForExit(300000)) { 'TIMEOUT'; Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id,CPU,StartTime; $p.Kill() }
-            Get-Content out.txt; Get-Content err.txt; "exit $($p.ExitCode)"
-          }
-          $vst = (Get-ChildItem -Recurse build -Directory -Filter 'RADICAL KRICKER.vst3' | Select-Object -First 1).FullName
-          Run 'Sting Window QA.exe' "`"$vst`" shots"
-          Run 'Sting Plugin QA.exe' '--editor-reuse'
-          exit 0
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target StingPluginQA StingWindowQA --parallel
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory bin | Out-Null
+          Copy-Item build/StingPluginQA_artefacts/Release/StingPluginQA.exe, build/StingWindowQA_artefacts/Release/StingWindowQA.exe bin/
+          Copy-Item -Recurse 'build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3' bin/
+      - uses: actions/upload-artifact@v4
+        if: env.BIN_RUN == ''
+        with:
+          name: bin-${{ matrix.variant }}
+          path: bin
+  measure:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+        test: [window, reuse]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-${{ matrix.variant }}
+          path: bin
+          run-id: ${{ env.BIN_RUN || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: ./Tools/lab.ps1 ${{ matrix.test }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.variant }}
+          name: shots-${{ matrix.variant }}-${{ matrix.test }}
           path: shots
           if-no-files-found: ignore
