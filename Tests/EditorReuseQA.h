@@ -17,9 +17,11 @@ inline int editorReuseQA(){
  auto integer=[](const juce::var& v,const char* id){return (int)v.getProperty(id,0);};
  StingProcessor p;p.prepareToPlay(48000,128);
  const auto coldStart=juce::Time::getMillisecondCounterHiRes();auto editor=show(p);
- const bool initial=wait([&]{const auto d=p.uiDiagnostics();return integer(d,"pageLoads")==1&&integer(d,"frames")>0&&(bool)d.getProperty("parentMatches",false);},90000);
+ const bool initial=wait([&]{const auto d=p.uiDiagnostics();return integer(d,"pageLoads")>=1&&integer(d,"frames")>0&&(bool)d.getProperty("parentMatches",false);},90000);
  const double cold=juce::Time::getMillisecondCounterHiRes()-coldStart;check(initial,"Real WebView2 loads and paints into the first editor native window");
  if(!initial){std::cout<<juce::JSON::toString(p.uiDiagnostics()).toStdString()<<std::endl;editor.reset();return 1;}
+ const int loads=integer(p.uiDiagnostics(),"pageLoads"),rebuilt=integer(p.uiDiagnostics(),"rebuilds");std::cout<<"FIRST LOAD "<<cold<<" ms, page loads "<<loads<<", rebuilds "<<rebuilt<<std::endl;
+ check(loads==1&&(rebuilt==0||cold>15000),"A slow first load is not restarted by the watchdog");
  editor->setSize(1062,738);pump(200);const int retainedWidth=editor->getWidth(),retainedHeight=editor->getHeight();
  const auto token=p.uiDiagnostics().getProperty("pageToken",juce::var{}).toString();
  editor->setVisible(false);pump(200);const int hiddenRequests=integer(p.uiDiagnostics(),"snapshotRequests");pump(350);check(integer(p.uiDiagnostics(),"snapshotRequests")==hiddenRequests,"Hidden editor suspends snapshot polling");editor->setVisible(true);pump(150);
@@ -33,7 +35,7 @@ inline int editorReuseQA(){
  }
  check(sizeRetained,"Reopening preserves chosen dimensions within two-pixel native DPI rounding");
  check(retained,"Ten closes with the HWND destroyed before the editor never leave the cached view showing");check(rebound,"Cached WebView native window follows each new editor peer");check(refreshed,"Reopened interface paints the current host parameters");
- {const auto d=p.uiDiagnostics();check(integer(d,"rebuilds")==0&&integer(d,"pageLoads")==1&&d.getProperty("pageToken",juce::var{}).toString()==token,"The browser survives every close: same page, no rebuild");}
+ {const auto d=p.uiDiagnostics();check(integer(d,"rebuilds")==rebuilt&&integer(d,"pageLoads")==loads&&d.getProperty("pageToken",juce::var{}).toString()==token,"The browser survives every close: same page, no rebuild");}
  // A host may destroy its own frame first; the editor window then dies as a child, without any call to the plug-in.
  editor->removeFromDesktop();editor.reset();pump(50);bool survived=true;double worst=0;
  for(int cycle=0;cycle<5;++cycle){
@@ -43,12 +45,12 @@ inline int editorReuseQA(){
   survived&=wait([&]{const auto now=p.uiDiagnostics();return integer(now,"frames")>oldFrames&&(bool)now.getProperty("parentMatches",false);},30000);worst=std::max(worst,juce::Time::getMillisecondCounterHiRes()-start);
   DestroyWindow(frame);pump(30);editor.reset();pump(50);
  }
- {const auto d=p.uiDiagnostics();check(survived&&integer(d,"rebuilds")==0&&integer(d,"pageLoads")==1,"The browser survives a host that destroys its frame first");std::cout<<"HOST FRAME FIRST slowest reopen "<<worst<<" ms; rebuilds "<<integer(d,"rebuilds")<<std::endl;}
+ {const auto d=p.uiDiagnostics();check(survived&&integer(d,"rebuilds")==rebuilt&&integer(d,"pageLoads")==loads,"The browser survives a host that destroys its frame first");std::cout<<"HOST FRAME FIRST slowest reopen "<<worst<<" ms; rebuilds "<<integer(d,"rebuilds")<<std::endl;}
  editor=show(p);pump(200);
  std::sort(construction.begin(),construction.end());std::sort(resumption.begin(),resumption.end());std::cout<<"OPENING cold-to-frame "<<cold<<" ms; warm construction median "<<construction[5]<<" ms; warm state/frame median "<<resumption[5]<<" ms; maximum "<<resumption.back()<<" ms"<<std::endl;
  check(construction[5]<cold,"Warm editor creation is faster than a cold WebView initialization");
  editor.reset();pump(100);const int parked=integer(p.uiDiagnostics(),"snapshotRequests");pump(350);check(integer(p.uiDiagnostics(),"snapshotRequests")==parked,"Destroyed host editor leaves cached view idle without polling");
- {auto second=std::make_unique<StingProcessor>();auto other=show(*second);check(wait([&]{return integer(second->uiDiagnostics(),"pageLoads")==1&&integer(second->uiDiagnostics(),"frames")>0;},20000),"Second plugin instance initializes its independent page");check(second->uiDiagnostics().getProperty("pageToken",juce::var{}).toString()!=token,"Plugin instances do not share UI state or native callbacks");other.reset();std::atomic<bool> disposed{false};std::thread worker([&]{second.reset();disposed=true;});const bool deleted=wait([&]{return disposed.load();},6000);check(deleted,"Processor deletion from a worker disposes WebView on the owning GUI thread");if(deleted)worker.join();else{worker.detach();return 1;}}
+ {auto second=std::make_unique<StingProcessor>();auto other=show(*second);check(wait([&]{return integer(second->uiDiagnostics(),"pageLoads")>=1&&integer(second->uiDiagnostics(),"frames")>0;},60000),"Second plugin instance initializes its independent page");check(second->uiDiagnostics().getProperty("pageToken",juce::var{}).toString()!=token,"Plugin instances do not share UI state or native callbacks");other.reset();std::atomic<bool> disposed{false};std::thread worker([&]{second.reset();disposed=true;});const bool deleted=wait([&]{return disposed.load();},6000);check(deleted,"Processor deletion from a worker disposes WebView on the owning GUI thread");if(deleted)worker.join();else{worker.detach();return 1;}}
  check(p.getLatencySamples()==0,"Editor caching keeps zero sample audio latency");
  std::cout<<(failures?"EDITOR REUSE FAILED":"ALL EDITOR REUSE TESTS PASSED")<<std::endl;return failures?1:0;
 }

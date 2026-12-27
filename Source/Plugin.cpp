@@ -129,9 +129,9 @@ class StingView final:public juce::Component,private juce::Timer {
   if(!shownBefore){shownBefore=true;healthy=false;frameBase=frames;blankMs=0;return;}
   if(healthy)return;
   if(frames>frameBase){healthy=true;rebuilds=0;return;}
-  // A page that is still loading gets time to finish; one that loaded but does not paint is broken, and a
-  // browser whose native window is gone will never paint, so that one is replaced at once.
-  blankMs+=250;const int limit=nativeWindowDead()?0:browserLoaded?3000:15000;
+  // A page that is still loading gets time to finish, more on each retry (slow computers); one that is ready but
+  // does not paint for 3 s (uiReady restarts the count) is broken; a browser without its native window never will.
+  blankMs+=250;const int limit=nativeWindowDead()?0:browserLoaded?3000:15000*(rebuilds+1);
   if(blankMs<limit||rebuilds>=3)return;
   ++rebuilds;++totalRebuilds;createBrowser();frameBase=frames;blankMs=0;
  }
@@ -145,7 +145,7 @@ public:
   options=options.withBackend(juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}.withDLLLocation(loader).withUserDataFolder(support.getChildFile("Profile")).withBackgroundColour(juce::Colour(0xff0b0709)).withStatusBarDisabled())
    .withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
    .withNativeFunction("uiFrame",[this](const auto& a,auto done){++frames;if(a.size())frameCut=(float)a[0];done(true);})
-   .withNativeFunction("uiReady",[this](const auto& a,auto done){++pageLoads;browserLoaded=true;if(a.size())pageToken=a[0].toString();notifyVisibility();done(true);})
+   .withNativeFunction("uiReady",[this](const auto& a,auto done){++pageLoads;browserLoaded=true;blankMs=0;if(a.size())pageToken=a[0].toString();notifyVisibility();done(true);})
    .withNativeFunction("snapshot",[this](const auto&,auto done){if(!isShowing()){done(juce::var{});return;}++snapshotRequests;auto result=p.snapshot(false);result.getDynamicObject()->setProperty("editorSizing",sizeState());done(result);})
    .withNativeFunction("resize",[this](const auto& a,auto done){if(a.size()){const double requested=(double)a[0];setScale(requested<=0?std::min(.9,maximumScale()):requested);startTimer(180);}done(sizeState());})
    .withNativeFunction("parameter",[this](const auto& a,auto done){done(a.size()>=2&&p.parameter(a[0].toString(),a[1]));})
