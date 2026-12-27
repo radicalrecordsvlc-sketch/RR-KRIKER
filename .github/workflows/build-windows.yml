@@ -24,13 +24,16 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_PUBKEY=7e9cb02b8df9e1555e3ec11e13e9c4b7a56a7b621dadd0deefe202c9d29660c1 -DKRICKER_UPDATE_URL=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json -DKRICKER_BUY_URL=https://payhip.com/b/RfxtX
       - name: Build plugin, standalone and test programs
-        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
+        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA StingPluginQA StingVST3QA StingCompatibilityQA StingWindowQA --parallel
       - name: Tests without graphical WebView2
         run: ctest --test-dir build --output-on-failure -E EditorReuse
-      - name: Editor close/reopen test (needs a graphical session; informational)
-        id: reopen
-        continue-on-error: true
+      - name: Editor close/reopen test (real WebView2; the browser must survive every close)
         run: ctest --test-dir build --output-on-failure -R EditorReuse
+      - name: Time opening and closing the real VST3 window
+        run: |
+          $env:RADICAL_KRICKER_UI_DATA_DIR = Join-Path $env:RUNNER_TEMP 'window-qa'
+          ./build/StingWindowQA_artefacts/Release/StingWindowQA.exe "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" "$env:RUNNER_TEMP/shots" 1500 | Where-Object { $_ -notlike 'IMAGE *' }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Build installer
         run: ./Tools/build-installer.ps1
       - name: Collect outputs
