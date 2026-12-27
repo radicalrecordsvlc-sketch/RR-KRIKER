@@ -23,7 +23,7 @@ bool panelVisible(const juce::Image& image){const int w=image.getWidth(),h=image
  for(int y=h/20;y<h*3/4;y+=5)for(int x=w/20;x<w*19/20;x+=5){++rest;if(image.getPixelAt(x,y).getPerceivedBrightness()<.3f)++dark;}
  return bright*100>keys*50&&dark*100>rest*75;}
 // Small picture in the log, for machines whose files cannot be fetched.
-void thumbnail(const juce::Image& image,const juce::String& name){const auto small=image.rescaled(354,246,juce::Graphics::highResamplingQuality);juce::MemoryOutputStream out;juce::JPEGImageFormat jpeg;jpeg.setQuality(.6f);jpeg.writeImageToStream(small,out);std::cout<<"IMAGE "<<name<<" "<<juce::Base64::toBase64(out.getData(),out.getDataSize())<<std::endl;}
+void thumbnail(const juce::Image& image,const juce::String& name){const auto reduced=image.rescaled(354,246,juce::Graphics::highResamplingQuality);juce::MemoryOutputStream out;juce::JPEGImageFormat jpeg;jpeg.setQuality(.6f);jpeg.writeImageToStream(reduced,out);std::cout<<"IMAGE "<<name<<" "<<juce::Base64::toBase64(out.getData(),out.getDataSize())<<std::endl;}
 void save(const juce::Image& image,const juce::File& file){file.deleteFile();juce::FileOutputStream out(file);juce::PNGImageFormat().writeImageToStream(image,out);}
 struct Frame final:juce::Component{void paint(juce::Graphics& g)override{g.fillAll(juce::Colours::darkblue);}};
 }
