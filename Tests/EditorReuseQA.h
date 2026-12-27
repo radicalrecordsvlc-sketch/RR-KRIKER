@@ -32,7 +32,19 @@ inline int editorReuseQA(){
   sizeRetained&=std::abs(editor->getWidth()-retainedWidth)<=2&&std::abs(editor->getHeight()-retainedHeight)<=2;d=p.uiDiagnostics();rebound&=(bool)d.getProperty("parentMatches",false);refreshed&=active;
  }
  check(sizeRetained,"Reopening preserves chosen dimensions within two-pixel native DPI rounding");
- check(retained,"Ten FL-order closes (HWND destroyed before the editor) never leave the cached view hidden or detached");check(rebound,"Cached WebView native window follows each new editor peer");check(refreshed,"Reopened interface paints current host parameters within 30 s even if the cached WebView2 died (watchdog rebuild)");std::cout<<"WATCHDOG rebuilds during reopen cycles: "<<integer(p.uiDiagnostics(),"rebuilds")<<std::endl;
+ check(retained,"Ten closes with the HWND destroyed before the editor never leave the cached view showing");check(rebound,"Cached WebView native window follows each new editor peer");check(refreshed,"Reopened interface paints the current host parameters");
+ {const auto d=p.uiDiagnostics();check(integer(d,"rebuilds")==0&&integer(d,"pageLoads")==1&&d.getProperty("pageToken",juce::var{}).toString()==token,"The browser survives every close: same page, no rebuild");}
+ // A host may destroy its own frame first; the editor window then dies as a child, without any call to the plug-in.
+ editor->removeFromDesktop();editor.reset();pump(50);bool survived=true;double worst=0;
+ for(int cycle=0;cycle<5;++cycle){
+  auto* frame=CreateWindowExW(0,L"STATIC",L"Host frame",WS_OVERLAPPEDWINDOW|WS_VISIBLE,40,40,1100,800,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+  const int oldFrames=integer(p.uiDiagnostics(),"frames");const auto start=juce::Time::getMillisecondCounterHiRes();
+  editor.reset(p.createEditor());editor->addToDesktop(0,frame);editor->setVisible(true);
+  survived&=wait([&]{const auto now=p.uiDiagnostics();return integer(now,"frames")>oldFrames&&(bool)now.getProperty("parentMatches",false);},30000);worst=std::max(worst,juce::Time::getMillisecondCounterHiRes()-start);
+  DestroyWindow(frame);pump(30);editor.reset();pump(50);
+ }
+ {const auto d=p.uiDiagnostics();check(survived&&integer(d,"rebuilds")==0&&integer(d,"pageLoads")==1,"The browser survives a host that destroys its frame first");std::cout<<"HOST FRAME FIRST slowest reopen "<<worst<<" ms; rebuilds "<<integer(d,"rebuilds")<<std::endl;}
+ editor=show(p);pump(200);
  std::sort(construction.begin(),construction.end());std::sort(resumption.begin(),resumption.end());std::cout<<"OPENING cold-to-frame "<<cold<<" ms; warm construction median "<<construction[5]<<" ms; warm state/frame median "<<resumption[5]<<" ms; maximum "<<resumption.back()<<" ms"<<std::endl;
  check(construction[5]<cold,"Warm editor creation is faster than a cold WebView initialization");
  editor.reset();pump(100);const int parked=integer(p.uiDiagnostics(),"snapshotRequests");pump(350);check(integer(p.uiDiagnostics(),"snapshotRequests")==parked,"Destroyed host editor leaves cached view idle without polling");

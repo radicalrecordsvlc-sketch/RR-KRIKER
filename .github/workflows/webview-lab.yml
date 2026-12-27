@@ -2,8 +2,15 @@ name: WebView2 lab (Windows editor timing)
 on:
   push:
     branches: [claude/peaceful-thompson-y85khg]
+concurrency:
+  group: lab
+  cancel-in-progress: true
 jobs:
   lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -11,27 +18,33 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: matrix.variant == 'before'
+        run: git checkout a0586827cb4ed04aa7c9cb6febd61a7374f4280e -- Source ThirdParty
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --target StingPluginQA --parallel
-      - name: Try the reopen test in several environments
+      - run: cmake --build build --target StingPluginQA StingWindowQA --parallel
+      - name: Measure
         run: |
-          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue | Select-Object pv
-          $exe = (Get-ChildItem -Recurse build -Filter 'Sting Plugin QA.exe','StingPluginQA.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          if (-not $exe) { $exe = (Get-ChildItem -Recurse build/StingPluginQA_artefacts -Filter '*.exe' | Select-Object -First 1).FullName }
-          "exe $exe"
-          $cases = @(@('plain',''), @('plain-again',''), @('nogpu','--disable-gpu'), @('nosandbox','--no-sandbox'), @('noocclusion','--disable-features=CalculateNativeWinOcclusion'))
-          foreach ($c in $cases) {
-            "==== $($c[0])"
-            $env:RADICAL_KRICKER_UI_DATA_DIR = Join-Path $env:RUNNER_TEMP ("ui-" + ($c[0] -replace '-again',''))
-            $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $c[1]
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            $p = Start-Process -FilePath $exe -ArgumentList '--editor-reuse' -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-            if (-not $p.WaitForExit(200000)) { 'TIMEOUT'; Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id,CPU,StartTime; $p.Kill() }
-            Get-Content out.txt; Get-Content err.txt
-            Get-Content (Join-Path $env:RADICAL_KRICKER_UI_DATA_DIR 'environment-init.log') -ErrorAction SilentlyContinue
-            "exit $($p.ExitCode) after $($sw.ElapsedMilliseconds) ms"
+          $env:RADICAL_KRICKER_UI_DATA_DIR = Join-Path $env:RUNNER_TEMP 'ui'
+          Get-ChildItem -Recurse build -Filter *.exe | Where-Object Name -like 'Sting*QA.exe' | ForEach-Object FullName
+          function Run($name, $arguments) {
+            $exe = (Get-ChildItem -Recurse build -Filter *.exe | Where-Object Name -eq $name | Select-Object -First 1).FullName
+            "==== $name $arguments"
+            $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+            if (-not $p.WaitForExit(300000)) { 'TIMEOUT'; Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id,CPU,StartTime; $p.Kill() }
+            Get-Content out.txt; Get-Content err.txt; "exit $($p.ExitCode)"
           }
+          $vst = (Get-ChildItem -Recurse build -Directory -Filter 'RADICAL KRICKER.vst3' | Select-Object -First 1).FullName
+          Run 'Sting Window QA.exe' "`"$vst`" shots"
+          Run 'Sting Plugin QA.exe' '--editor-reuse'
           exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.variant }}
+          path: shots
+          if-no-files-found: ignore
