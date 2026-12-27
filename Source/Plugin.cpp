@@ -123,14 +123,15 @@ class StingView final:public juce::Component,private juce::Timer {
   web->loaded=[this](const juce::String& url){loadedURL=url;if(!web)return;web->evaluateJavascript("JSON.stringify({href:location.href,ready:document.readyState,juce:!!window.__JUCE__,state:typeof window.STING_TEST,hidden:document.hidden,body:document.body.innerText.slice(0,200)})",[safe=juce::Component::SafePointer<StingView>(this)](auto result){if(safe)if(auto* value=result.getResult())safe->jsProbe=value->toString();});};
   web->failed=[this](const juce::String& error){networkError=error;};
   addAndMakeVisible(*web);web->setBounds(getLocalBounds());web->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());}
- // FL Studio destroys the editor HWND (and the WebView2 child inside it) before our editor is deleted,
- // so a cached controller can come back dead. If a shown page paints no frame, rebuild it (max 3 times).
+ // Safety net: if a shown page paints no frame (dead or stuck browser), rebuild it (max 3 times).
  void healthTick(){
   if(!web||!shell||!isShowing()){shownBefore=false;healthy=false;blankMs=0;return;}
   if(!shownBefore){shownBefore=true;healthy=false;frameBase=frames;blankMs=0;return;}
   if(healthy)return;
   if(frames>frameBase){healthy=true;rebuilds=0;return;}
-  blankMs+=250;const int limit=rebuilds>0?8000:(frames>0?3000:15000);
+  // A page that is still loading gets time to finish; one that loaded but does not paint is broken, and a
+  // browser whose native window is gone will never paint, so that one is replaced at once.
+  blankMs+=250;const int limit=nativeWindowDead()?0:browserLoaded?3000:15000;
   if(blankMs<limit||rebuilds>=3)return;
   ++rebuilds;++totalRebuilds;createBrowser();frameBase=frames;blankMs=0;
  }
@@ -185,14 +186,20 @@ public:
  void attachTo(juce::AudioProcessorEditor& editor){shell=&editor;shownBefore=false;healthy=false;blankMs=0;rebuilds=0;health.startTimer(250);}
  void detach(){health.stopTimer();stopTimer();commitSize();chooser.reset();p.keyboard.allNotesOff(0);shell=nullptr;setVisible(false);notifyVisibility();}
  void visibilityChanged()override{notifyVisibility();}
- // FL Studio (VST3 removed()) destroys the editor HWND before deleting the editor, which takes the WebView2
- // child window with it. Called once the view is parked: if the native window is gone, rebuild the page now
- // in the hidden parking window so the next open finds a live, already-loaded browser.
+ // The WebView2 window belongs to a component inside the browser component, not to the browser itself.
+ static void* nativeWindowOf(juce::Component& c){if(auto* handle=juce::AccessibilityHandler::getNativeChildForComponent(c))return handle;for(auto* child:c.getChildren())if(auto* handle=nativeWindowOf(*child))return handle;return nullptr;}
+ bool nativeWindowDead()const{
+  #if JUCE_WINDOWS
+   if(web)if(auto* handle=nativeWindowOf(*web))return !IsWindow((HWND)handle);
+  #endif
+  return false;
+ }
+ // The browser normally outlives the editor window (see removed() in the VST3 wrapper and guardParent() in the
+ // WebView2 component). Called once the view is parked: if the window died anyway, or was closed while the browser
+ // was still being created in it, start again now in the hidden parking window instead of on the next open.
  void rebuildIfNativeWindowDied(){
   #if JUCE_WINDOWS
-   if(!web)return;auto* handle=juce::AccessibilityHandler::getNativeChildForComponent(*web);
-   const bool windowGone=handle!=nullptr&&!IsWindow((HWND)handle);
-   if(windowGone||!browserLoaded){++totalRebuilds;createBrowser();}
+   if(web&&(nativeWindowDead()||(!browserLoaded&&nativeWindowOf(*web)==nullptr))){++totalRebuilds;createBrowser();}
   #endif
  }
  juce::var diagnostics(){auto* d=new juce::DynamicObject();d->setProperty("pageLoads",pageLoads);d->setProperty("rebuilds",totalRebuilds);d->setProperty("pageToken",pageToken);d->setProperty("snapshotRequests",snapshotRequests);d->setProperty("showing",isShowing());d->setProperty("frames",frames);d->setProperty("frameCut",frameCut);d->setProperty("url",loadedURL);d->setProperty("error",networkError);d->setProperty("probe",jsProbe);
@@ -202,7 +209,7 @@ public:
  return d;}
 
  void resized()override{if(web)web->setBounds(getLocalBounds());if(ready)startTimer(180);}
- void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff0b0709));g.setColour(juce::Colours::white);g.drawFittedText(web?KRICKER_U8("RADICAL KRICKER — Abriendo interfaz…"):KRICKER_U8("RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime"),getLocalBounds().reduced(30),juce::Justification::centred,2);}
+ void paint(juce::Graphics& g)override{g.fillAll(juce::Colour(0xff0b0709));if(web&&browserLoaded)return;g.setColour(juce::Colours::white);g.drawFittedText(web?KRICKER_U8("RADICAL KRICKER — Abriendo interfaz…"):KRICKER_U8("RADICAL KRICKER — Se requiere Microsoft Edge WebView2 Runtime"),getLocalBounds().reduced(30),juce::Justification::centred,2);}
 };
 class StingUiSession {
 public:

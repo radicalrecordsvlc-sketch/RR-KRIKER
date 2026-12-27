@@ -4,7 +4,7 @@ Sintetizador **VST3 para Windows x64 y macOS (Apple Silicon e Intel)** de Radica
 
 > **Honestidad técnica.** Es una implementación independiente. **No se ha demostrado identidad sonora con el Wasp original**: no hay comparación A/B medida. No contiene binarios, gráficos ni presets de Image-Line. Wasp y FL Studio son nombres de Image-Line; este proyecto no está afiliado ni aprobado por ellos.
 
-Versión actual del código: **0.1.18** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
+Versión actual del código: **0.1.19** (en la raíz del repositorio). Los binarios de la entrega original 0.1.7 se conservan en `Entrega_0.1.7/`.
 
 ## Capturas
 

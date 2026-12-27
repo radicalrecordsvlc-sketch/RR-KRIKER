@@ -2024,6 +2024,9 @@ private:
             if (component != nullptr)
             {
                #if JUCE_WINDOWS
+                // Radical Kricker: delete the editor while its native window is still alive, so the
+                // retained WebView2 moves to its parking window instead of dying with this HWND.
+                component->releaseEditor();
                 component->removeFromDesktop();
                #elif JUCE_MAC
                 if (macHostWindow != nullptr)
@@ -2296,11 +2299,16 @@ private:
             {
                 owner.owner->scaleManager.stopObserving (*this);
                 owner.owner->scaleManager.removeListener (*this);
+                releaseEditor();
+            }
 
+            void releaseEditor()
+            {
                 if (pluginEditor != nullptr)
                 {
                     PopupMenu::dismissAllActiveMenus();
                     pluginEditor->processor.editorBeingDeleted (pluginEditor.get());
+                    pluginEditor = nullptr;
                 }
             }
 

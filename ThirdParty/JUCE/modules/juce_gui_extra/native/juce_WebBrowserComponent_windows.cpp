@@ -617,6 +617,7 @@ public:
                     if (SUCCEEDED (webViewController->put_ParentWindow (parent)))
                     {
                         controllerParent = parent;
+                        guardParent (parent);
                         webViewController->NotifyParentWindowPositionChanged();
                         // Re-assert visibility after the reparent so the compositor restarts.
                         setControlVisible (owner.isShowing());
@@ -1167,8 +1168,61 @@ private:
         }
     }
 
+    // Radical Kricker: Windows destroys child windows together with their parent, and hosts are free to
+    // destroy the editor window before the plug-in can move this browser away. That killed the retained
+    // page, so the next open had to start WebView2 again. WM_DESTROY reaches the parent while its children
+    // still exist: the browser moves to a hidden window of its own there and survives.
+    void guardParent (HWND parent)
+    {
+        if (guardedParent == parent)
+            return;
+
+        releaseParentGuard();
+
+        if (SetWindowSubclass (parent, parentGuardProc, (UINT_PTR) this, (DWORD_PTR) this))
+            guardedParent = parent;
+    }
+
+    void releaseParentGuard()
+    {
+        if (guardedParent != nullptr)
+            RemoveWindowSubclass (std::exchange (guardedParent, nullptr), parentGuardProc, (UINT_PTR) this);
+    }
+
+    void escapeFromDyingParent()
+    {
+        if (webViewController == nullptr)
+            return;
+
+        if (refugeWindow == nullptr)
+            refugeWindow = CreateWindowExW (WS_EX_TOOLWINDOW, L"STATIC", L"Kricker retained browser", WS_POPUP,
+                                            0, 0, 16, 16, nullptr, nullptr, GetModuleHandleW (nullptr), nullptr);
+
+        if (refugeWindow == nullptr)
+            return;
+
+        webViewController->put_IsVisible (FALSE);
+
+        if (SUCCEEDED (webViewController->put_ParentWindow (refugeWindow)))
+            controllerParent = refugeWindow;
+    }
+
+    static LRESULT CALLBACK parentGuardProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR data)
+    {
+        if (message == WM_DESTROY)
+        {
+            auto* self = reinterpret_cast<WebView2*> (data);
+            self->releaseParentGuard();
+            self->escapeFromDyingParent();
+        }
+
+        return DefSubclassProc (hwnd, message, wParam, lParam);
+    }
+
     void closeWebView()
     {
+        releaseParentGuard();
+
         if (auto* webViewNativeWindow = AccessibilityHandler::getNativeChildForComponent (*this))
             webView2ConstructionHelper.associatedWebViewNativeWindows.erase (webViewNativeWindow);
 
@@ -1180,6 +1234,9 @@ private:
             webViewController = nullptr;
             webView = nullptr;
         }
+
+        if (refugeWindow != nullptr)
+            DestroyWindow (std::exchange (refugeWindow, nullptr));
 
         webViewHandle.environment = nullptr;
     }
@@ -1230,7 +1287,7 @@ private:
 
     WebViewHandle webViewHandle;
     ComSmartPtr<ICoreWebView2Controller> webViewController;
-    HWND controllerParent = nullptr;
+    HWND controllerParent = nullptr, guardedParent = nullptr, refugeWindow = nullptr;
     ComSmartPtr<ICoreWebView2> webView;
 
     EventRegistrationToken navigationStartingToken   { 0 },

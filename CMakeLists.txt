@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RadicalSting VERSION 0.1.18 LANGUAGES C CXX)
+project(RadicalSting VERSION 0.1.19 LANGUAGES C CXX)
 if(NOT JUCE_DIR)
  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/JUCE/CMakeLists.txt")
   set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/JUCE")
@@ -73,6 +73,15 @@ add_test(NAME LicenceDemoSeed COMMAND StingPluginQA --seed-demo)
 set_tests_properties(LicenceDemoSeed PROPERTIES FIXTURES_SETUP DemoLicence TIMEOUT 60)
 set_tests_properties(Plugin VST3Wrapper PROPERTIES FIXTURES_REQUIRED DemoLicence)
 
+if(WIN32)
+ # Times opening and closing the real VST3 window as a host does. Needs a desktop session.
+ juce_add_console_app(StingWindowQA PRODUCT_NAME "Sting Window QA")
+ target_sources(StingWindowQA PRIVATE Tests/WindowQA.cpp)
+ target_compile_features(StingWindowQA PRIVATE cxx_std_20)
+ target_compile_definitions(StingWindowQA PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+ target_link_libraries(StingWindowQA PRIVATE juce::juce_audio_processors)
+ add_dependencies(StingWindowQA Sting_VST3)
+endif()
 add_test(NAME EditorReuse COMMAND StingPluginQA --editor-reuse)
 set_tests_properties(EditorReuse PROPERTIES TIMEOUT 200 ENVIRONMENT "RADICAL_KRICKER_UI_DATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/QA/WebViewRuntime")
 
