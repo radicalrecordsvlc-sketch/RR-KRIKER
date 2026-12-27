@@ -5,6 +5,7 @@ if ($test -eq 'window') { $exe = 'bin/StingWindowQA.exe'; $arguments = '"' + (Re
 else { $exe = 'bin/StingPluginQA.exe'; $arguments = '--editor-reuse' }
 $rounds = if ($test -eq 'window') { 2 } else { 1 }
 foreach ($round in 1..$rounds) {
+$hogs = @(); if ($test -eq 'slow') { $hogs = 1..([Environment]::ProcessorCount * 5) | ForEach-Object { Start-Process pwsh -ArgumentList '-NoProfile','-Command','$e=(Get-Date).AddSeconds(70);while((Get-Date) -lt $e){}' -PassThru -WindowStyle Hidden }; Start-Sleep 6 }
 "==== $exe round $round (round 2 = new process, existing browser profile)"
 $p = Start-Process -FilePath (Resolve-Path $exe).Path -ArgumentList $arguments -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
 $null = $p.Handle

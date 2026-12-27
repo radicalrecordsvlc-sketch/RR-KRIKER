@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [before, after]
+        variant: [after]
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -47,8 +47,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [before, after]
-        test: [window, reuse]
+        variant: [after]
+        test: [window, reuse, slow]
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
