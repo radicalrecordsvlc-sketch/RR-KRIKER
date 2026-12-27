@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden}
+body{font-family:Inter,sans-serif;color:#f4f5f8;background:radial-gradient(ellipse 70% 75% at 100% 100%,#5c0f1f 0%,#2a0a12 40%,transparent 75%),radial-gradient(ellipse 55% 60% at 75% 50%,#3a0b16aa,transparent 70%),#0c0d11;position:relative}
+.icon{position:absolute;left:82px;top:72px;width:106px;height:106px;border-radius:24px;border:2px solid #ff2a44;background:radial-gradient(ellipse at 50% 110%,#8c1430,#3a0a16 55%,#140a0e);box-shadow:0 0 24px #ff1f3a33;display:flex;align-items:center;justify-content:center}
+.icon img{width:84px;filter:drop-shadow(0 0 6px #fff6)}
+.name{position:absolute;left:216px;top:82px;font-size:50px;font-weight:700;letter-spacing:.01em}
+.pill{position:absolute;left:216px;top:142px;height:48px;padding:0 22px;border-radius:24px;background:#ff1f3a;font-size:31px;font-weight:700;display:flex;align-items:center;letter-spacing:.02em}
+h1{position:absolute;left:80px;top:296px;font-size:76px;line-height:91px;font-weight:700;letter-spacing:-.01em}
+.sub{position:absolute;left:81px;top:490px;font-size:32px;color:#a9adb9}
+ul{position:absolute;left:82px;top:588px;list-style:none;padding:0}
+li{display:flex;align-items:center;gap:18px;font-size:33px;height:60px}
+li i{width:32px;height:32px;border-radius:50%;background:#ff1f3a;display:flex;align-items:center;justify-content:center;flex:none}
+li i:after{content:'';width:12px;height:7px;border-left:3.5px solid #fff;border-bottom:3.5px solid #fff;transform:translate(0,-2px) rotate(-45deg)}
+.foot{position:absolute;left:81px;top:990px;font-size:32px;color:#a3a7b3}
+.shot{position:absolute;left:838px;width:1016px;border-radius:30px;border:4px solid #ff1f3a;box-shadow:0 0 34px #ff1f3a66,0 0 120px #ff1f3a33,0 30px 80px #000c;overflow:hidden;background:#0b0709}
+.shot img{display:block;width:100%}
+</style></head><body>
+<div class="icon"><img src="emblem.png"></div><div class="name">KRICKER</div><div class="pill">DEMO 7 DÍAS</div>
+<h1 id="h"></h1><div class="sub" id="s"></div><ul id="b"></ul><div class="foot">Radical Records &nbsp;·&nbsp; macOS y Windows</div>
+<div class="shot" id="shot"><img id="img"></div>
+<script>const q=new URLSearchParams(location.search);document.getElementById('h').innerHTML=q.get('h');document.getElementById('s').textContent=q.get('s');
+document.getElementById('b').innerHTML=q.get('b').split('|').map(x=>'<li><i></i>'+x+'</li>').join('');document.getElementById('img').src=q.get('img');
+const h=1008*820/1180+8;document.getElementById('shot').style.top=Math.round(540-h/2+10)+'px';</script></body></html>

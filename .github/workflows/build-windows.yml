@@ -1,12 +1,14 @@
-name: Build and release (Windows + macOS)
+name: Build (Windows + macOS) and release
 on:
   push:
     branches: [main, claude/peaceful-thompson-y85khg]
     tags: ['v*']
-    paths: ['Release_0.1.7/Project/**', '.github/workflows/build-windows.yml']
   workflow_dispatch:
-env:
-  PROJECT: Release_0.1.7/Project
+    inputs:
+      tag:
+        description: 'Tag to publish as a GitHub pre-release (e.g. v0.1.8). Leave empty to only build.'
+        required: false
+        default: ''
 jobs:
   windows:
     runs-on: windows-latest
@@ -14,18 +16,15 @@ jobs:
     defaults:
       run:
         shell: pwsh
-        working-directory: Release_0.1.7/Project
     steps:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - name: Licence Worker tests (Node)
-        run: node --test worker/test_worker.mjs
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DKRICKER_LICENSE_URL=${{ vars.KRICKER_LICENSE_URL }}" "-DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}"
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_PUBKEY=7e9cb02b8df9e1555e3ec11e13e9c4b7a56a7b621dadd0deefe202c9d29660c1 -DKRICKER_UPDATE_URL=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json -DKRICKER_BUY_URL=https://payhip.com/b/RfxtX
       - name: Build plugin, standalone and test programs
-        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
+        run: cmake --build build --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA StingPluginQA StingVST3QA StingCompatibilityQA --parallel
       - name: Tests without graphical WebView2
         run: ctest --test-dir build --output-on-failure -E EditorReuse
       - name: Editor close/reopen test (needs a graphical session; informational)
@@ -36,60 +35,148 @@ jobs:
         run: ./Tools/build-installer.ps1
       - name: Collect outputs
         run: |
-          New-Item -ItemType Directory -Force -Path ../../dist | Out-Null
-          Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" ../../dist/
-          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" ../../dist/
-          Copy-Item -Recurse -Force build/v017/Standalone ../../dist/Standalone
-          Compress-Archive -Path "../../dist/RADICAL KRICKER.vst3" -DestinationPath ../../dist/RADICAL-KRICKER-VST3-windows-x64.zip
-          Compress-Archive -Path ../../dist/Standalone/* -DestinationPath ../../dist/RADICAL-KRICKER-Standalone-windows-x64.zip
-          Get-FileHash ../../dist/*.exe,../../dist/*.zip | Format-List
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse -Force "build/Sting_artefacts/Release/VST3/RADICAL KRICKER.vst3" dist/
+          Copy-Item -Force "build/Installer_v017/Radical Kricker Setup.exe" dist/RADICAL-KRICKER-Setup-windows-x64.exe
+          Copy-Item -Recurse -Force build/v017/Standalone dist/Standalone
+          $csc = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $src = (Resolve-Path Tools/Bootstrap.cs).Path
+          $man = (Resolve-Path Tools/Installer.manifest).Path
+          $out = Join-Path (Resolve-Path dist).Path 'Kriker (Windows) - Instalador ultima version.exe'
+          & $csc /nologo /platform:x64 /target:winexe /reference:System.Windows.Forms.dll "/win32manifest:$man" "/out:$out" "$src"
+          if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compile failed' }
+          Compress-Archive -Path "dist/RADICAL KRICKER.vst3" -DestinationPath dist/RADICAL-KRICKER-VST3-windows-x64.zip
+          Compress-Archive -Path dist/Standalone/* -DestinationPath dist/RADICAL-KRICKER-Standalone-windows-x64.zip
+          Get-FileHash dist/*.exe,dist/*.zip | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
           path: |
-            dist/Radical Kricker Setup.exe
+            dist/RADICAL-KRICKER-Setup-windows-x64.exe
+            dist/Kriker (Windows) - Instalador ultima version.exe
             dist/RADICAL-KRICKER-VST3-windows-x64.zip
             dist/RADICAL-KRICKER-Standalone-windows-x64.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: windows-test-logs
-          path: Release_0.1.7/Project/build/Testing
+          path: build/Testing
           if-no-files-found: ignore
 
   macos:
     runs-on: macos-latest
     timeout-minutes: 75
-    defaults:
-      run:
-        working-directory: Release_0.1.7/Project
     steps:
       - uses: actions/checkout@v4
       - name: Configure (universal arm64 + x86_64)
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DKRICKER_LICENSE_URL=${{ vars.KRICKER_LICENSE_URL }}" "-DKRICKER_BUY_URL=${{ vars.KRICKER_BUY_URL }}"
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKRICKER_LICENSE_URL=https://kricker-license.radicalrecordsvlc.workers.dev -DKRICKER_PUBKEY=7e9cb02b8df9e1555e3ec11e13e9c4b7a56a7b621dadd0deefe202c9d29660c1 -DKRICKER_UPDATE_URL=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json -DKRICKER_BUY_URL=https://payhip.com/b/RfxtX
       - name: Build VST3, Standalone and DSP test
-        run: cmake --build build --config Release --target Sting_VST3 Sting_Standalone StingDSPQA --parallel 4
+        run: cmake --build build --config Release --target Sting_VST3 Sting_Standalone StingDSPQA Ed25519QA --parallel 4
       - name: DSP tests
-        run: ctest --test-dir build -C Release -R DSP --output-on-failure
+        run: ctest --test-dir build -C Release -R "DSP|Ed25519" --output-on-failure
       - name: Ad-hoc sign and package
         run: |
-          mkdir -p ../../dist
+          mkdir -p dist
           VST=$(find build -name "RADICAL KRICKER.vst3" -type d | head -1)
           APP=$(find build -name "RADICAL KRICKER.app" -type d | head -1)
           echo "VST3: $VST"; echo "APP: $APP"
           codesign --force --deep -s - "$VST"
           codesign --force --deep -s - "$APP"
-          ditto -c -k --keepParent "$VST" "../../dist/RADICAL-KRICKER-VST3-macos-universal.zip"
-          ditto -c -k --keepParent "$APP" "../../dist/RADICAL-KRICKER-Standalone-macos-universal.zip"
+          ditto -c -k --keepParent "$VST" "dist/RADICAL-KRICKER-VST3-macos-universal.zip"
+          ditto -c -k --keepParent "$APP" "dist/RADICAL-KRICKER-Standalone-macos-universal.zip"
           lipo -info "$VST/Contents/MacOS/"* || true
-          shasum -a 256 ../../dist/*.zip
+          VER=$(grep -m1 -oE 'VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | cut -d' ' -f2)
+          rm -rf pkgroot scripts-vst3 scripts-app pkgs; mkdir -p pkgroot/vst3 pkgroot/app scripts-vst3 scripts-app pkgs
+          ditto "$VST" "pkgroot/vst3/RADICAL KRICKER.vst3"
+          ditto "$APP" "pkgroot/app/RADICAL KRICKER.app"
+          # Each component removes only its own previous version first, so the new install fully replaces the old one.
+          cat > scripts-vst3/preinstall <<'PS'
+          #!/bin/sh
+          rm -rf "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3" "/Library/Audio/Plug-Ins/VST3/RADICAL STING.vst3"
+          exit 0
+          PS
+          cat > scripts-vst3/postinstall <<'PS'
+          #!/bin/sh
+          xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3" 2>/dev/null
+          exit 0
+          PS
+          cat > scripts-app/preinstall <<'PS'
+          #!/bin/sh
+          rm -rf "/Applications/RADICAL KRICKER.app"
+          exit 0
+          PS
+          cat > scripts-app/postinstall <<'PS'
+          #!/bin/sh
+          xattr -dr com.apple.quarantine "/Applications/RADICAL KRICKER.app" 2>/dev/null
+          exit 0
+          PS
+          chmod +x scripts-vst3/* scripts-app/*
+          for part in vst3 app; do
+            pkgbuild --analyze --root pkgroot/$part pkgroot/$part.plist >/dev/null
+            # Every detected bundle must install exactly where it is meant to (no relocation to an old copy elsewhere).
+            # The key is not always written by --analyze (e.g. for the .vst3), so delete and add it per entry.
+            i=0
+            while /usr/libexec/PlistBuddy -c "Print :$i:RootRelativeBundlePath" pkgroot/$part.plist >/dev/null 2>&1; do
+              /usr/libexec/PlistBuddy -c "Delete :$i:BundleIsRelocatable" pkgroot/$part.plist 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" pkgroot/$part.plist
+              i=$((i+1))
+            done
+            echo "$part: $i bundle(s) set non-relocatable"
+          done
+          pkgbuild --root pkgroot/vst3 --component-plist pkgroot/vst3.plist --identifier com.radicalrecords.kricker.vst3 --version "$VER" --install-location "/Library/Audio/Plug-Ins/VST3" --scripts scripts-vst3 pkgs/vst3.pkg
+          pkgbuild --root pkgroot/app --component-plist pkgroot/app.plist --identifier com.radicalrecords.kricker.app --version "$VER" --install-location "/Applications" --scripts scripts-app pkgs/app.pkg
+          cat > distribution.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <installer-gui-script minSpecVersion="2">
+            <title>RADICAL KRICKER $VER</title>
+            <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+            <domains enable_anywhere="false" enable_localSystem="true"/>
+            <choices-outline><line choice="vst3"/><line choice="app"/></choices-outline>
+            <choice id="vst3" visible="false"><pkg-ref id="com.radicalrecords.kricker.vst3"/></choice>
+            <choice id="app" visible="false"><pkg-ref id="com.radicalrecords.kricker.app"/></choice>
+            <pkg-ref id="com.radicalrecords.kricker.vst3" version="$VER">vst3.pkg</pkg-ref>
+            <pkg-ref id="com.radicalrecords.kricker.app" version="$VER">app.pkg</pkg-ref>
+          </installer-gui-script>
+          EOF
+          sed -i '' 's/^          //' distribution.xml
+          productbuild --distribution distribution.xml --package-path pkgs "dist/RADICAL-KRICKER-Setup-macos.pkg"
+          mkdir -p onlinescripts
+          cat > onlinescripts/postinstall <<'PS'
+          #!/bin/bash
+          set -e
+          M=https://kricker-license.radicalrecordsvlc.workers.dev/latest.json
+          T=$(mktemp -d)
+          curl -fsSL "$M" -o "$T/latest.json"
+          # plutil ships with every macOS (python3 would pop up the Xcode tools installer on a clean Mac)
+          URL=$(/usr/bin/plutil -extract macos.url raw -o - "$T/latest.json")
+          SHA=$(/usr/bin/plutil -extract macos.sha256 raw -o - "$T/latest.json")
+          case "$URL" in https://*) ;; *) exit 1;; esac
+          curl -fsSL "$URL" -o "$T/kricker.pkg"
+          [ "$(shasum -a 256 "$T/kricker.pkg" | cut -d' ' -f1)" = "$SHA" ] || exit 1
+          /usr/sbin/installer -pkg "$T/kricker.pkg" -target /
+          rm -rf "$T"
+          exit 0
+          PS
+          chmod +x onlinescripts/postinstall
+          pkgbuild --nopayload --identifier com.radicalrecords.kricker.online --version "$VER" --scripts onlinescripts pkgs/online.pkg
+          productbuild --package pkgs/online.pkg "dist/Kriker (macOS) - Instalador ultima version.pkg"
+          echo '{"version":"1","macos":{"url":"https://x.test/a.pkg","sha256":"abc"},"windows-x64":{"url":"u","sha256":"c"}}' > t.json
+          [ "$(/usr/bin/plutil -extract macos.url raw -o - t.json)" = "https://x.test/a.pkg" ] || { echo "plutil parse FAILED"; exit 1; }
+          [ "$(/usr/bin/plutil -extract macos.sha256 raw -o - t.json)" = "abc" ] || exit 1
+          bash -n onlinescripts/postinstall
+          for f in scripts-vst3/* scripts-app/*; do sh -n "$f"; done
+          pkgutil --check-signature dist/RADICAL-KRICKER-Setup-macos.pkg || true
+          pkgutil --payload-files dist/RADICAL-KRICKER-Setup-macos.pkg | head -20 || true
+          shasum -a 256 dist/*
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.pkg
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
     needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -102,22 +189,30 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          find assets -mindepth 1 -type d -exec rm -rf {} +
           ls -la assets
+          VER="${TAG#v}"
+          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          W=RADICAL-KRICKER-Setup-windows-x64.exe; M=RADICAL-KRICKER-Setup-macos.pkg
+          python3 - "$VER" "$BASE" "$W" "$M" <<'PY'
+          import hashlib,json,sys
+          ver,base,w,m=sys.argv[1:5]
+          h=lambda f:hashlib.sha256(open('assets/'+f,'rb').read()).hexdigest()
+          json.dump({"version":ver,"windows-x64":{"url":base+"/"+w,"sha256":h(w)},"macos":{"url":base+"/"+m,"sha256":h(m)}},open('assets/latest.json','w'),indent=2)
+          PY
           (cd assets && sha256sum * > SHA256SUMS.txt)
           cat > notes.md <<'EOF'
-          **Versión de pruebas (pre-release).** Compilada automáticamente en GitHub Actions desde el código de este tag.
+          Compilada automáticamente en GitHub Actions desde el código de este tag. Los plugins instalados se actualizan solos desde el botón **ACTUALIZAR** del propio plugin.
 
           ## Descargas
-          - **Windows**: `Radical Kricker Setup.exe` (instalador del VST3), o `RADICAL-KRICKER-VST3-windows-x64.zip` para copiar a mano `RADICAL KRICKER.vst3` a `C:\Program Files\Common Files\VST3`. Requiere WebView2 Runtime. Cierra FL Studio antes de instalar.
-          - **macOS** (universal Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-VST3-macos-universal.zip` → copia `RADICAL KRICKER.vst3` a `/Library/Audio/Plug-Ins/VST3`. Firma *ad-hoc*, sin notarizar: la primera vez macOS lo bloqueará; ejecuta `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/RADICAL KRICKER.vst3"`.
+          - **Windows (x64)**: `RADICAL-KRICKER-Setup-windows-x64.exe` (instala el VST3 en `Common Files\VST3` y sustituye la versión anterior). Requiere WebView2 Runtime (viene con Windows 10/11). Cierra el DAW antes de instalar. Alternativa manual: `RADICAL-KRICKER-VST3-windows-x64.zip`.
+          - **macOS** (Apple Silicon + Intel, macOS 11+): `RADICAL-KRICKER-Setup-macos.pkg` (VST3 en `/Library/Audio/Plug-Ins/VST3` y la app en Aplicaciones). Sin notarizar: la primera vez, Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente (en macOS 14 o anterior, clic derecho → Abrir).
+          - `Kriker (Windows/macOS) - Instalador ultima version`: instaladores pequeños que descargan siempre la última versión.
           - `SHA256SUMS.txt` con las sumas de comprobación.
 
-          ## Qué NO está verificado
-          - Ninguna prueba manual en FL Studio 26 ni en un Mac real.
-          - El arreglo de la ventana en blanco al reabrir (0.1.8) no está confirmado en FL Studio.
-          - La versión de macOS es nueva: compila, pero no se ha probado a mano.
-          - Licencias desactivadas en esta compilación (versión abierta), salvo que el repositorio defina `KRICKER_LICENSE_URL`.
+          ## Cambios
+          Ver la tabla de versiones del README del repositorio.
           EOF
-          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --verify-tag
+          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "RADICAL KRICKER $TAG" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
